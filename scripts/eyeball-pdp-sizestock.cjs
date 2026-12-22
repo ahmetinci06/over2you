@@ -5,6 +5,7 @@
 //   3. Add-to-cart pre-check: TAN+S → button shows BU BEDEN STOKTA YOK + disabled
 //   4. Cart hard limit: TAN+M, stock=3, add 3 ok, 4th add → toast appears
 //   5. outOfStock override: forced true → all sizes irrelevant, button STOKTA YOK
+//   6. Color without its own stock → product-level sizeStock applies (S=0 disabled, M=2 hard limit)
 //
 // Run with astro preview on :4321 (npm run preview).
 // Usage: node scripts/eyeball-pdp-sizestock.cjs
@@ -146,6 +147,22 @@ async function readBtn(page, size) {
 
   const stockEl = await page.$eval('.pdp-stock', el => el.className.includes('pdp-stock--oos'));
   stockEl ? PASS('outOfStock: pdp-stock--oos class set') : FAIL('outOfStock: indicator missing OOS class');
+
+  // Scenario 6: stock typed for the product only ("Beden ve Stok" in the admin)
+  console.log('Scenario 6: color without its own stock → product-level sizeStock');
+  await page.evaluate(() => localStorage.removeItem('over2you_cart'));
+  await setup(page, ps => ps.map(p => ({ ...p, sizes: ['S', 'M'], sizeStock: { S: 0, M: 2 }, colors: [{ id: 'tan', name: 'TAN', hex: '#c4a47a' }] })));
+  await page.goto(`${BASE}/product?id=1`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.size-btn', { timeout: 8000 });
+  await page.waitForTimeout(300);
+  s = await readBtn(page, 'S');
+  s.disabled && s.oos ? PASS('S=0: disabled') : FAIL(`S=0: disabled=${s.disabled} oos=${s.oos}`);
+  const stockText = await page.$eval('.pdp-stock', el => el.textContent.replace(/\s+/g, ' ').trim());
+  stockText.includes('son 2 adet') ? PASS(`indicator: "${stockText}"`) : FAIL(`indicator: "${stockText}"`);
+  await page.click('.size-btn[data-size="M"]');
+  for (let i = 0; i < 3; i++) await addOnce();
+  cart = await page.evaluate(() => JSON.parse(localStorage.getItem('over2you_cart') || '[]'));
+  cart.length === 1 && cart[0].qty === 2 ? PASS('M=2: third add blocked, cart qty=2') : FAIL(`M=2: ${JSON.stringify(cart.map(i => ({ key: i.key, qty: i.qty })))}`);
 
   await browser.close();
   console.log('\nExit code: ' + (process.exitCode || 0));

@@ -44,6 +44,7 @@
 
     .btn { padding: 0.5rem 1.1rem; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border: none; border-radius: 4px; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 0.35rem; }
     .btn:hover { opacity: 0.85; }
+    .btn:disabled, .btn:disabled:hover { opacity: 0.4; cursor: not-allowed; }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
@@ -495,7 +496,7 @@
             <input type="text" id="categoryInput" placeholder="Kategori ekle..." onkeydown="handleChipKey('category', event)">
           </div>
         </div></div>
-        <div class="form-row c3"><div class="form-group"><label>Price (₺) <span class="required-mark">*</span></label><input type="number" step="0.01" id="p_price" value="84.00" required min="0" placeholder="0.00"><span class="field-error">Fiyat zorunlu, sıfır veya pozitif.</span></div><div class="form-group"><label>Sale Price (₺)</label><input type="number" step="0.01" id="p_salePrice" placeholder="İndirimli fiyat (boş = indirim yok)" min="0"></div><div class="form-group"><label>Badge</label><select id="p_badge"><option value="">None</option><option value="NEW">NEW</option><option value="LAST STOCK">LAST STOCK</option><option value="SALE">SALE</option></select></div></div>
+        <div class="form-row c3"><div class="form-group"><label>Price (₺) <span class="required-mark">*</span></label><input type="text" inputmode="decimal" id="p_price" required placeholder="örn: 4499" onchange="normalizePriceInput(this)"><span class="field-error">Fiyat anlaşılmadı. Örnek: 4499 ya da 4.499,00</span></div><div class="form-group"><label>Sale Price (₺)</label><input type="text" inputmode="decimal" id="p_salePrice" placeholder="İndirimli fiyat (boş = indirim yok)" onchange="normalizePriceInput(this)"><span class="field-error">Fiyat anlaşılmadı. Örnek: 3999 ya da 3.999,00</span></div><div class="form-group"><label>Badge</label><select id="p_badge"><option value="">None</option><option value="NEW">NEW</option><option value="LAST STOCK">LAST STOCK</option><option value="SALE">SALE</option></select></div></div>
         <div class="form-row single"><div class="form-group"><label class="oos-toggle"><input type="checkbox" id="p_draft"> <strong>Taslak</strong> — mağazada gösterilmez, satışa kapalı (fiyat/stok/foto tamamlanınca kaldır)</label></div></div>
         <!-- G9: top-level color/colorName/colorFamily inputs removed.
              colors[] is now the sole source of variant data; first entry is primary. -->
@@ -719,7 +720,7 @@ let edit360Slots = Array(SLOT_COUNT).fill(null);
 let editColors = [];
 let editCategories = [];
 let editTags = [];
-// Top-level size→qty map; populated when product has no colors[]. Per-color
+// Top-level size→qty map; applies to every color without its own stock. Per-color
 // sizeStock lives on editColors[i].sizeStock (sibling of stock/priceOverride).
 let editSizeStock = {};
 // 'rotation' (cylinder ring) or 'showcase' (concat thumb rail, toggle hidden).
@@ -745,8 +746,8 @@ function renderFormPreview() {
   const out = document.getElementById('formPreviewContent');
   if (!out) return;
   const name = document.getElementById('p_name').value.trim() || '(adsız)';
-  const price = parseFloat(document.getElementById('p_price').value) || 0;
-  const salePrice = parseFloat(document.getElementById('p_salePrice').value);
+  const price = parsePrice(document.getElementById('p_price').value) || 0;
+  const salePrice = parsePrice(document.getElementById('p_salePrice').value);
   const desc = document.getElementById('p_description').value;
   const sku = document.getElementById('p_sku').value;
   const badge = document.getElementById('p_badge').value;
@@ -797,6 +798,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!modal.classList.contains('open')) return;
     const state = document.getElementById('saveState')?.dataset.state;
     if (state !== 'saving') setSaveState('dirty');
+    document.getElementById('saveError').style.display = 'none';
     if (typeof schedulePreviewUpdate === 'function') schedulePreviewUpdate();
   };
   modal.addEventListener('input', onChange);
@@ -807,8 +809,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // user starts typing.
   const validityMsgs = {
     p_name: { valueMissing: 'Ürün adı zorunlu.', tooShort: 'En az 3 karakter girilmeli.' },
-    p_price: { valueMissing: 'Fiyat zorunlu.', rangeUnderflow: 'Fiyat sıfır veya pozitif olmalı.', badInput: 'Sayı girilmeli.' },
-    p_salePrice: { rangeUnderflow: 'İndirim fiyatı sıfır veya pozitif olmalı.', badInput: 'Sayı girilmeli.' },
+    p_price: { valueMissing: 'Fiyat zorunlu.', customError: 'Fiyat anlaşılmadı.' },
+    p_salePrice: { customError: 'İndirimli fiyat anlaşılmadı.' },
     p_slug: { patternMismatch: 'Sadece a-z, 0-9 ve tire (-) kullanılabilir.' },
     p_metaTitle: { tooLong: 'En fazla 60 karakter.' },
     p_metaDescription: { tooLong: 'En fazla 160 karakter.' },
@@ -879,6 +881,27 @@ function slugify(s) {
 function getExt(filename) {
   const m = (filename || '').match(/\.[a-zA-Z0-9]+$/);
   return m ? m[0].toLowerCase() : '.png';
+}
+
+// Prices are typed the Turkish way. TL has two decimals, so a separator followed by
+// exactly three digits groups thousands: "4.499", "4.499,00", "4499" and "4499,90"
+// are all readable. Anything else is NaN. type="number" can't do this: it reads
+// "4.499" as 4.499 TL, or as empty when the browser's own locale is Turkish.
+function parsePrice(raw) {
+  const s = String(raw == null ? '' : raw).replace(/[\s₺]|tl/gi, '');
+  const m = /^([1-9]\d{0,2}(?:[.,]\d{3})+|\d+)(?:[.,](\d{1,2}))?$/.exec(s);
+  return m ? Number(m[1].replace(/[.,]/g, '') + '.' + (m[2] || '0')) : NaN;
+}
+// Stored number → field text. At most two decimals, so parsePrice reads it back unchanged.
+function priceText(n) {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return '';
+  return Number.isInteger(n) ? String(n) : n.toFixed(2);
+}
+// On leaving a price field: show the number that will be saved, or mark it unreadable.
+function normalizePriceInput(el) {
+  const n = parsePrice(el.value);
+  el.setCustomValidity(el.value.trim() && Number.isNaN(n) ? 'Fiyat anlaşılmadı.' : '');
+  if (!Number.isNaN(n)) el.value = priceText(n);
 }
 
 // ===== AUTH (backend session token, base64 username:role:timestamp, 24h TTL) =====
@@ -1202,14 +1225,15 @@ async function bulkBadge(badge) {
 function openProductModal(product) {
   document.getElementById('productModal').classList.add('open');
   document.getElementById('modalTitle').textContent = product ? 'Edit Product' : 'Add Product';
+  document.getElementById('saveError').style.display = 'none';
   editImages = [];
   edit360Slots = Array(SLOT_COUNT).fill(null);
   if (product) {
     document.getElementById('p_id').value = product.id;
     document.getElementById('p_name').value = product.name;
     document.getElementById('p_category').value = product.category;
-    document.getElementById('p_price').value = product.price;
-    document.getElementById('p_salePrice').value = product.salePrice || '';
+    document.getElementById('p_price').value = priceText(product.price);
+    document.getElementById('p_salePrice').value = priceText(product.salePrice || null);
     document.getElementById('p_badge').value = product.badge || '';
     // G9: top-level color/colorName/colorFamily no longer exist on products —
     // editColors[] is bound below from product.colors. Old products migrated
@@ -1257,8 +1281,13 @@ function openProductModal(product) {
     document.getElementById('p_id').value = '';
     document.querySelectorAll('#productModal input:not([type=hidden]):not([type=color]):not([type=file]), #productModal textarea').forEach(i => i.value = '');
     document.getElementById('p_sizes').value = 'XXS,XS,S,M,L,XL,XXL';
-    document.getElementById('p_price').value = '84.00';
     document.getElementById('p_stock').value = 'in-stock';
+    // The reset above only clears text: ticks and selects would carry over from the
+    // product opened before, e.g. a new product silently saved as a draft.
+    document.getElementById('p_draft').checked = false;
+    document.getElementById('p_outOfStock').checked = false;
+    document.getElementById('p_category').selectedIndex = 0;
+    document.getElementById('p_badge').value = '';
     editColors = [];
     editCategories = [];
     editTags = [];
@@ -1329,7 +1358,7 @@ function renderColorList() {
           <legend>Stok ve fiyat (opsiyonel)</legend>
           <div class="color-num-row">
             <input type="number" placeholder="Stok adedi (toplam — bedene göre yazılmadıysa fallback)" min="0" value="${typeof c.stock === 'number' ? c.stock : ''}" oninput="updateColorNum(${i}, 'stock', this.value)">
-            <input type="number" step="0.01" placeholder="Bu rengin fiyatı (boşsa ana fiyat)" value="${typeof c.priceOverride === 'number' ? c.priceOverride : ''}" oninput="updateColorNum(${i}, 'priceOverride', this.value)">
+            <input type="text" inputmode="decimal" placeholder="Bu rengin fiyatı (boşsa ana fiyat)" value="${priceText(c.priceOverride)}" oninput="updateColorNum(${i}, 'priceOverride', this.value)" onchange="normalizePriceInput(this)">
           </div>
           <label style="font-size:11px;font-weight:600;color:var(--muted);margin-top:0.5rem;display:block;">Bu renge özel bedene-göre stok <span style="font-weight:400;">— boş bırakılan beden için yukarıdaki toplam kullanılır</span></label>
           <div class="size-stock-grid">${currentSizes().map(sz => {
@@ -1345,12 +1374,10 @@ function addColor() {
   // G9: no default flag — position 0 is primary, that's purely array order.
   editColors.push({ id: '', name: '', hex: '#000000', advanced: false, colorImages: [], color360: Array(SLOT_COUNT).fill(null), stock: null, priceOverride: null, sizeStock: {} });
   renderColorList();
-  updateSaveBlocker();
 }
 function removeColor(i) {
   editColors.splice(i, 1);
   renderColorList();
-  updateSaveBlocker();
 }
 function updateColor(i, key, value) {
   if (editColors[i]) editColors[i][key] = value;
@@ -1358,14 +1385,13 @@ function updateColor(i, key, value) {
 function updateColorNum(i, key, raw) {
   if (!editColors[i]) return;
   if (raw === '' || raw === null) editColors[i][key] = null;
-  else editColors[i][key] = (key === 'stock') ? parseInt(raw, 10) : parseFloat(raw);
+  else editColors[i][key] = (key === 'stock') ? parseInt(raw, 10) : (parsePrice(raw) || null);
 }
 // Reorder editColors[] in-place from a new order produced by drag-drop. The
 // row that lands at index 0 becomes the primary by definition.
 function reorderColors(newOrder) {
   editColors = newOrder.map(i => editColors[i]);
   renderColorList();
-  updateSaveBlocker();
 }
 // Wrap renderColorList to also attach drag-drop on freshly-rendered
 // per-color upload zones AND wire up makeSortable on the color-card
@@ -1571,13 +1597,35 @@ function toggleShowDeleted() {
   renderProducts();
 }
 
+// What still stops this product from being saved, as one sentence for the admin; '' when
+// nothing does. Checked on click, never by disabling the button: a dead button can't say why.
+function saveProblem(name, price, salePrice) {
+  if (!name) return 'Ürün adı zorunlu.';
+  if (!price) return 'Fiyat eksik ya da anlaşılmadı. Örnek: 4499 ya da 4.499,00';
+  if (Number.isNaN(salePrice)) return 'İndirimli fiyat anlaşılmadı. Örnek: 3999 ya da 3.999,00';
+  // Blank colour rows are skipped on save; one that was filled in but not named would be lost.
+  if (editColors.some(c => !(c.name || '').trim() && (c.advanced || c.hex !== '#000000'))) return 'Renk satırında renk adı yok. Adını yaz ya da satırı × ile kaldır.';
+  const colorPrices = [...document.querySelectorAll('#colorList .color-advanced:not([hidden]) input[inputmode="decimal"]')].map(el => el.value.trim());
+  if (colorPrices.some(v => v && Number.isNaN(parsePrice(v)))) return 'Renk için yazılan fiyat anlaşılmadı. Örnek: 4499 ya da 4.499,00';
+  if (edit360Slots.filter(Boolean).length === 1) return '360° bölümünde tek foto var. Bir foto daha ekle ya da onu kaldır.';
+  return '';
+}
+
 async function saveProduct() {
   const btn = document.getElementById('saveProductBtn');
   const name = document.getElementById('p_name').value.trim();
-  const priceVal = parseFloat(document.getElementById('p_price').value);
+  const priceVal = parsePrice(document.getElementById('p_price').value);
+  const salePriceRaw = document.getElementById('p_salePrice').value.trim();
+  const salePriceVal = salePriceRaw ? parsePrice(salePriceRaw) : null;
   const errBox = document.getElementById('saveError');
   errBox.style.display = 'none'; errBox.textContent = '';
-  if (!name || !priceVal) { errBox.textContent = 'Ürün adı ve fiyat zorunlu.'; errBox.style.display = 'block'; toast('Name and price required', true); return; }
+  const problem = saveProblem(name, priceVal, salePriceVal);
+  if (problem) {
+    errBox.textContent = problem; errBox.style.display = 'block';
+    errBox.scrollIntoView({ block: 'nearest' });
+    toast(problem, true);
+    return;
+  }
 
   btn.disabled = true; btn.textContent = 'Saving...';
   setSaveState('saving');
@@ -1619,8 +1667,8 @@ async function saveProduct() {
       }
     }
 
-    // Phase 2: top-level 360 slots. Partial allowed (>=2, <=6); upstream blocker
-    // disables save when filled === 1 so we only land here with 0 or 2+. Two-pass
+    // Phase 2: top-level 360 slots. Partial allowed (>=2, <=6); saveProblem()
+    // refuses filled === 1 so we only land here with 0 or 2+. Two-pass
     // so we recompute deg from the count of *successfully uploaded* slots — a 3-file
     // selection where 1 fails should produce a clean 2-frame 360, not a 3-frame
     // sequence with a null src in the middle.
@@ -1758,8 +1806,8 @@ async function saveProduct() {
       throw new Error('En az bir renk varyasyonu gerekli');
     }
 
-    // Top-level sizeStock: same cleanup as per-color. Active when colors[]
-    // is empty (or as a fallback when per-color values are missing entries).
+    // Top-level sizeStock: same cleanup as per-color. Applies to every color
+    // without its own stock (stockCounter in app.js and in the CMS's orders.js).
     const topSizes = new Set(document.getElementById('p_sizes').value.split(',').map(s => s.trim()).filter(Boolean));
     let topSizeStock = null;
     if (editSizeStock && typeof editSizeStock === 'object') {
@@ -1774,7 +1822,7 @@ async function saveProduct() {
     const productBody = {
       name,
       price: priceVal,
-      salePrice: parseFloat(document.getElementById('p_salePrice').value) || null,
+      salePrice: salePriceVal || null,
       category: document.getElementById('p_category').value,
       categories: editCategories.length > 0 ? editCategories : (document.getElementById('p_category').value ? [document.getElementById('p_category').value] : []),
       sizes: document.getElementById('p_sizes').value.split(',').map(s => s.trim()).filter(Boolean),
@@ -1986,7 +2034,7 @@ function render360Slots() {
       </div>
     `;
   }).join('');
-  updateSaveBlocker();
+  update360Hint();
 }
 
 function toggle360Flip(i, checked) {
@@ -2009,31 +2057,16 @@ function setEdit360Mode(mode) {
   render360Slots();
 }
 
-// Save blocker:
-//   - 360 slots: 1 filled is invalid (need 0 or >=2)
-//   - colors[]: G9 requires >=1, since the backend rejects empty colors[].
-//     A trimmed-name check filters out blank rows the admin started but
-//     never named.
-function updateSaveBlocker() {
-  const filled = edit360Slots.filter(s => s).length;
+// 360 slots: 1 filled is invalid (need 0 or >=2). saveProblem() refuses it on save.
+function update360Hint() {
   const hint = document.getElementById('img360CountHint');
-  const saveBtn = document.getElementById('saveProductBtn');
+  if (!hint) return;
+  const filled = edit360Slots.filter(s => s).length;
   const invalid360 = filled === 1;
-  const namedColors = editColors.filter(c => c.name && c.name.trim()).length;
-  const noColors = namedColors === 0;
-  const invalid = invalid360 || noColors;
-  if (hint) {
-    hint.textContent = invalid360
-      ? `${filled}/2 — en az 2 görsel gerekli (veya hepsini temizle).`
-      : (filled === 0 ? 'Minimum 2 görsel gerekli. Boş slot atlanır.' : `${filled} görsel — kayıt için hazır.`);
-    hint.style.color = invalid360 ? 'var(--danger)' : 'var(--muted)';
-  }
-  if (saveBtn) {
-    saveBtn.disabled = invalid;
-    saveBtn.title = invalid360
-      ? '360 için 1 görsel yetersiz — en az 2 gerek'
-      : (noColors ? 'En az bir renk varyasyonu gerekli — "Renk ekle"' : '');
-  }
+  hint.textContent = invalid360
+    ? `${filled}/2 — en az 2 görsel gerekli (veya hepsini temizle).`
+    : (filled === 0 ? 'Minimum 2 görsel gerekli. Boş slot atlanır.' : `${filled} görsel — kayıt için hazır.`);
+  hint.style.color = invalid360 ? 'var(--danger)' : 'var(--muted)';
 }
 
 function pickSlot(i) {

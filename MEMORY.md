@@ -39,12 +39,12 @@ Manuel QA: TESTS.md. Otomatik regresyon: `npm run eyeball`.
 
 ### Helpers (window.O2Y namespace)
 - `effectiveGallery(product, color, baseImages, baseFrames360)` → `{eImages, eFrames360, eHas360, eFlatImages, eThumbs}`. Color path strict, base fallback yok cross-color.
-- `effectiveStock(product, color, size)` → number|null. Color path strict, outOfStock=true → 0.
-- `effectiveStockSum(product, color)` → number|null. Sum sizeStock veya total stock.
+- `effectiveStock(product, color, size)` → number|null. İlk yazılı sayı geçerli: renk+beden → renk toplam → ürün+beden → ürün toplam; outOfStock=true → 0. CMS `orders.js` aynı zinciri kullanır, biri değişirse diğeri de.
+- `effectiveStockSum(product, color)` → number|null. Bedenlerin toplamı; birkaç bedenin paylaştığı sayı bir kez sayılır.
 - `toast(msg, opts)` → bottom-center single slot, idempotent CSS.
 
 ### Schema (products.json — opsiyonel field'lar)
-- `product.sizeStock?: { S: 5, M: 3 }` — color yoksa top-level
+- `product.sizeStock?: { S: 5, M: 3 }` — top-level; kendi stoğu yazılmamış her renk için geçerli
 - `colors[i].sizeStock?` — color × size matrix
 - `colors[i].stock?` — color toplam, fallback (G2)
 - `product.images360Mode?: 'rotation' | 'showcase'` — default 'rotation' implicit
@@ -109,6 +109,7 @@ Manuel QA: TESTS.md. Otomatik regresyon: `npm run eyeball`.
 | eyeball-mobile-scroll.cjs | G3 yatay/dikey/diagonal swipe routing |
 | eyeball-mobile-pinch-hint.cjs | G5-batch-A hint localStorage flag |
 | eyeball-shop-oos.cjs | G5-batch-A stockQty=0 badge |
+| eyeball-admin-save.cjs | Panel ürün formu: kayıt, fiyat biçimi, kırmızı kutu, temiz form |
 
 Total ~110 test PASS. `npm run eyeball` orchestration.
 
