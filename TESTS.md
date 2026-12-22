@@ -39,7 +39,7 @@ Pre-push hook YOK — preview olmadan eyeball'ların yarısı fail eder, otomasy
 ### 360 viewer
 8. "Mod" select: rotation (default) veya showcase [G6-PR3]
 9. 2-6 slot foto upload (2 min, 6 max, partial OK) [G6-PR3]
-10. 1 dolu slot → save button DISABLED + kırmızı hint "1/2" [G6-PR3 guard]
+10. 1 dolu slot → kırmızı hint "1/2"; Save'e basınca kırmızı kutu nedenini yazar, kayıt gitmez [G6-PR3 guard]
 11. Flip checkbox per slot — sol-yüzlü model için işaretle [G6-PR1]
 12. Showcase mode'da slot label yaz (opsiyonel, "Erkek Ön" vb.) [G6-PR3]
 
@@ -61,7 +61,7 @@ Pre-push hook YOK — preview olmadan eyeball'ların yarısı fail eder, otomasy
 2. Size grid'de bir size stoğunu 0'a getir [G2 admin]
 3. Save → PDP'de o size disabled (line-through + opacity 0.4) [G2]
 4. Color advanced section'da bir color için ayrı sizeStock `{S:0, M:3}` → save [G2]
-5. PDP'de o color seçildiğinde S disabled, başka color'larda S enabled [G2]
+5. PDP'de o color seçildiğinde S disabled; kendi stoğu yazılmamış color'lar üst seviye stoğu kullanır [G2]
 6. Bulk modal "Toplam stok ata" mode → stockQty güncellenir, sizeStock değişmez [G2]
 7. outOfStock checkbox → master override, tüm size'lar disabled + button "STOKTA YOK" [G2]
 
@@ -178,6 +178,7 @@ Her push öncesi `npm run eyeball` PASS olmalı (preview 4321'de ayakta + son co
 | Mobile | `npm run eyeball:mobile` | zoom · pan · scroll · pinch-hint | YEREL (preview) |
 | Shop | `npm run eyeball:shop` | shop-oos | YEREL (preview) |
 | Misc | `npm run eyeball:misc` | 360-counter · cart · multi | counter: YEREL, cart/multi: PROD |
+| Admin form | `node scripts/eyeball-admin-save.cjs` | kayıt · fiyat biçimi · kırmızı kutu · temiz form | YEREL (preview), `/api/*` mock |
 | Admin | `node scripts/eyeball-admin-upload.cjs` | upload 200/413/415 + JSON shape | PROD (over2you.shop/api/upload), token signed from `/opt/over2you-cms/.env`; skip-cleanly when env yok |
 
 **Yerel-only hızlı doğrulama** (preview ayakta, prod'a dokunmadan):
