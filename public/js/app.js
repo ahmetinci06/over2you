@@ -182,36 +182,33 @@ function getPageBase() {
 // effectiveGallery pattern in product.astro — both PDP and Cart query
 // these via window.O2Y.*. product.outOfStock master override wins.
 //
-// Fallback chain (effectiveStock):
-//   color present → color.sizeStock[size] → color.stock → null
-//   color absent  → product.sizeStock[size] → product.stockQty → null
+// Fallback chain: the first level that has a number wins, so stock typed once for
+// the product covers every color without its own.
+//   color.sizeStock[size] → color.stock → product.sizeStock[size] → product.stockQty → null
+// The CMS checks orders with the same chain (stockCounter in its orders.js).
 //
 // null means "unknown" — caller treats as unlimited. 0 means OOS.
+function stockCounter(product, color, size) {
+  const levels = [
+    ['color:' + size, color && color.sizeStock && color.sizeStock[size]],
+    ['color', color && color.stock],
+    ['product:' + size, product.sizeStock && product.sizeStock[size]],
+    ['product', product.stockQty],
+  ];
+  return levels.find(([, qty]) => typeof qty === 'number') || [null, null];
+}
 function effectiveStock(product, color, size) {
   if (!product) return null;
   if (product.outOfStock) return 0;
-  if (color) {
-    const ss = color.sizeStock;
-    if (ss && typeof ss[size] === 'number') return ss[size];
-    if (typeof color.stock === 'number') return color.stock;
-    return null;
-  }
-  const ss = product.sizeStock;
-  if (ss && typeof ss[size] === 'number') return ss[size];
-  if (typeof product.stockQty === 'number') return product.stockQty;
-  return null;
+  return stockCounter(product, color, size)[1];
 }
+// Total over the product's sizes; a number that several sizes share counts once.
 function effectiveStockSum(product, color) {
   if (!product) return null;
   if (product.outOfStock) return 0;
-  const obj = color ? color.sizeStock : product.sizeStock;
-  if (obj && typeof obj === 'object') {
-    const vals = Object.values(obj).filter(v => typeof v === 'number');
-    if (vals.length > 0) return vals.reduce((a, b) => a + b, 0);
-  }
-  if (color && typeof color.stock === 'number') return color.stock;
-  if (!color && typeof product.stockQty === 'number') return product.stockQty;
-  return null;
+  const counters = new Map((product.sizes || []).map(size => stockCounter(product, color, size)));
+  counters.delete(null);
+  return counters.size > 0 ? [...counters.values()].reduce((a, b) => a + b, 0) : null;
 }
 
 // ===== TOAST =====
