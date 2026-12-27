@@ -1,58 +1,70 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import sections from '../data/sections.json';
+interface Banner { wide: string; tall: string }
 const base = (import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/');
+// Until a section's banner photo is set in sections.json, its name fills the panel.
+const panels = sections.map(s => ({
+  ...s,
+  banner: s.banner as Banner | null,
+  style: `--tone:${s.tone};--letters:${s.label.length}`,
+}));
 ---
 <Layout title="Over2You | OFFICIAL WEBSITE" transparentHeader={true}>
   <h1 class="visually-hidden">over2you — premium streetwear ve esansiyel parçalar</h1>
   <section class="slideshow" id="slideshow">
     <div class="slideshow-track" id="slideshowTrack">
-      <div class="slide">
-        <img class="slide-img mobile" src={`${base}img/hero-mobile-1.jpg`} alt="New Colors" />
-        <img class="slide-img desktop" src={`${base}img/hero-desktop-1.jpg`} alt="New Colors" />
-        <div class="slide-overlay">
-          <span class="logo-text" style="color:#fff;margin-bottom:1.5rem;font-size:3.5rem;">OVER2YOU</span>
-          <a href={`${base}shop`} class="slide-btn">NEW COLORS ONLINE</a>
+      {panels.map(s => (
+        <div class="slide">
+          {s.banner
+            ? <picture>
+                <source media="(min-width: 768px)" srcset={base + s.banner.wide} />
+                <img class="slide-img" src={base + s.banner.tall} alt="" />
+              </picture>
+            : <div class="slide-img panel" style={s.style} aria-hidden="true"><span data-i18n={s.i18n}>{s.label}</span></div>}
+          <div class="slide-overlay">
+            <span class="logo-text" style="color:#fff;margin-bottom:1.5rem;font-size:min(3.5rem,12vw);">OVER2YOU</span>
+            <a href={base + s.id} class="slide-btn" data-i18n={s.i18n}>{s.label}</a>
+          </div>
         </div>
-      </div>
-      <div class="slide">
-        <img class="slide-img mobile" src={`${base}img/hero-mobile-2.jpg`} alt="Collection" />
-        <img class="slide-img desktop" src={`${base}img/hero-desktop-2.jpg`} alt="Collection" />
-        <div class="slide-overlay">
-          <span class="logo-text" style="color:#fff;margin-bottom:1.5rem;font-size:3.5rem;">OVER2YOU</span>
-          <a href={`${base}shop?cat=women`} class="slide-btn">WOMEN</a>
-        </div>
-      </div>
-      <div class="slide">
-        <img class="slide-img mobile" src={`${base}img/hero-mobile-3.jpg`} alt="Collection" />
-        <img class="slide-img desktop" src={`${base}img/hero-desktop-3.jpg`} alt="Collection" />
-        <div class="slide-overlay">
-          <span class="logo-text" style="color:#fff;margin-bottom:1.5rem;font-size:3.5rem;">OVER2YOU</span>
-          <a href={`${base}shop`} class="slide-btn">SHOP NOW</a>
-        </div>
-      </div>
+      ))}
     </div>
     <button class="slideshow-arrow prev" id="slidePrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
     <button class="slideshow-arrow next" id="slideNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
     <div class="slideshow-dots" id="slideshowDots">
-      <button class="slideshow-dot active" data-index="0"></button>
-      <button class="slideshow-dot" data-index="1"></button>
-      <button class="slideshow-dot" data-index="2"></button>
+      {panels.map((_, i) => <button class={`slideshow-dot${i === 0 ? ' active' : ''}`} data-index={i}></button>)}
     </div>
   </section>
 
   <section class="media-grid">
-    <a href={`${base}shop`} class="media-grid-item">
-      <img src={`${base}img/grid-1.jpg`} alt="Over2You+ Basics" />
-      <div class="media-grid-overlay"><span class="logo-text" style="color:#fff;font-size:24px;margin-bottom:0.5rem;">OVER2YOU+</span><span class="media-grid-title">Basics</span></div>
-    </a>
-    <a href={`${base}shop?cat=women`} class="media-grid-item">
-      <img src={`${base}img/grid-2.jpg`} alt="Women" />
-      <div class="media-grid-overlay"><span class="logo-text" style="color:#fff;font-size:24px;margin-bottom:0.5rem;">OVER2YOU</span><span class="media-grid-title">WOMEN</span></div>
-    </a>
-    <a href="#" class="media-grid-item">
-      <img src={`${base}img/grid-3.jpg`} alt="Over2You Active" />
-      <div class="media-grid-overlay"><span class="logo-text" style="color:#fff;font-size:24px;margin-bottom:0.5rem;">O2Y ACTIVE</span><span class="media-grid-title">Over2You Active</span></div>
-    </a>
+    {panels.map(s => (
+      <a href={base + s.id} class="media-grid-item">
+        {s.banner
+          ? <img src={base + s.banner.wide} alt="" loading="lazy" />
+          : <div class="panel panel--tile" style={s.style} aria-hidden="true"><span data-i18n={s.i18n}>{s.label}</span></div>}
+        <div class="media-grid-overlay"><span class="logo-text" style="color:#fff;font-size:24px;margin-bottom:0.5rem;">OVER2YOU</span><span class="media-grid-title" data-i18n={s.i18n}>{s.label}</span></div>
+      </a>
+    ))}
   </section>
 
 </Layout>
+
+<style>
+  .panel {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--tone);
+  }
+  .panel span {
+    font: 900 calc(125vw / var(--letters))/0.8 var(--heading-font-family);
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 0.05);
+  }
+  .panel--tile { height: 360px; }
+  @media (min-width: 768px) {
+    .panel--tile span { font-size: calc(42vw / var(--letters)); }
+  }
+</style>

@@ -1,0 +1,5 @@
+[
+  { "id": "erkek", "label": "ERKEK", "i18n": "nav.men", "tone": "#1b1f27", "banner": null },
+  { "id": "1yildiz", "label": "1*", "i18n": null, "tone": "#18233f", "banner": null },
+  { "id": "kadin", "label": "KADIN", "i18n": "nav.women", "tone": "#2c1f23", "banner": null }
+]

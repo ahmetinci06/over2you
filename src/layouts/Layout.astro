@@ -7,7 +7,17 @@ interface Props {
 }
 const { title = 'Over2You | OFFICIAL WEBSITE', transparentHeader = false, description = 'Over2You — Premium streetwear and essentials.' } = Astro.props;
 import legal from '../data/legal-vars.json';
+import sections from '../data/sections.json';
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+// Photos of the shop's own pieces; a category without one shows its initials.
+const menuCategories = [
+  { id: 'jeans', label: 'KOT', i18n: 'cat.jeans', img: 'img/menu/jeans.jpg' },
+  { id: 'jackets', label: 'JACKETS', img: 'img/menu/jackets.jpg' },
+  { id: 'hoodies', label: 'SWEATSHIRT', i18n: 'cat.hoodies', img: 'img/menu/hoodies.jpg' },
+  { id: 'sweatpants', label: 'EŞOFMAN', i18n: 'cat.sweatpants', initials: 'EŞF' },
+  { id: 'crewnecks', label: 'CREWNECK', i18n: 'cat.crewnecks', initials: 'CRW' },
+  { id: 'tshirts', label: 'TİŞÖRT', i18n: 'cat.tshirts', initials: 'TŞT' },
+];
 ---
 <!doctype html>
 <html lang="tr" dir="ltr">
@@ -19,7 +29,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content={`${base}img/hero-desktop-1.jpg`} />
+  <meta property="og:image" content={new URL(`${base}img/og/over2you.png`, Astro.site)} />
   <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
   <link rel="stylesheet" href={`${base}css/style.css`} />
   <script is:inline define:vars={{base, legal}}>window.O2Y_BASE = base; window.O2Y_LEGAL = legal;</script>
@@ -57,10 +67,20 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
       color: #000;
       border-color: #fff;
     }
-    /* Hide in header on mobile — moved to the mobile drawer footer */
-    @media (max-width: 999px) {
-      .lang-switch { display: none; }
+    /* The transparent header turns white on hover and on scroll; without this
+       the switch stays white on white. */
+    .header.header--transparent:hover .lang-switch:not(:hover),
+    .header.header--transparent.header--scrolled .lang-switch:not(:hover) {
+      color: rgb(var(--text-color));
+      border-color: rgb(var(--text-color) / 0.3);
     }
+    /* Hide in header on mobile — moved to the mobile drawer */
+    @media (max-width: 999px) {
+      .lang-switch,
+      .header-secondary-nav .nav-link { display: none; }
+    }
+    /* .cat-thumb sets display, which would win over the hidden attribute. */
+    .cat-thumb[hidden] { display: none; }
 
     /* Mobile drawer language toggle. Triggers #langSwitch via onclick. */
     .mobile-nav-footer {
@@ -96,11 +116,12 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     .mobile-lang-toggle .mobile-lang-sep {
       color: rgb(var(--text-color) / 0.25);
     }
-    /* mobile-nav-content stretches so footer sticks bottom */
+    /* Fills the space under the drawer header (flex: 1 in style.css) and scrolls
+       inside it, so the language toggle at the bottom stays on the screen. */
     .mobile-nav-content {
       display: flex;
       flex-direction: column;
-      min-height: 100%;
+      min-height: 0;
     }
     [data-mobile-list] { margin-bottom: auto; }
   </style>
@@ -112,11 +133,12 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
         <button class="menu-toggle" id="menuToggle" aria-label="Menu"><span></span><span></span><span></span></button>
         <a href={`${base}shop?sort=newest`} class="nav-link" data-i18n="nav.newIn">YENİ GELENLER</a>
         <a href={`${base}shop`} class="nav-link" data-i18n="nav.shopAll">TÜM ÜRÜNLER</a>
-        <a href={`${base}about`} class="nav-link" data-i18n="nav.brand">HAKKIMIZDA</a>
+        {sections.map(s => <a href={base + s.id} class="nav-link" data-i18n={s.i18n}>{s.label}</a>)}
       </div>
       <a href={base} class="header-logo"><span class="logo-text">OVER2YOU</span></a>
       <div class="header-secondary-nav">
-        <a href="#" class="nav-link" style="opacity:0;pointer-events:none;">.</a>
+        <a href={`${base}magazamiz`} class="nav-link" data-i18n="nav.store">MAĞAZAMIZ</a>
+        <a href={`${base}about`} class="nav-link" data-i18n="nav.brand">HAKKIMIZDA</a>
         <button id="langSwitch" class="lang-switch">EN</button>
         <button class="icon-btn search-btn" id="searchBtn" aria-label="Search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
@@ -140,26 +162,22 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
       <ul class="nav-list main-nav-list" id="mainNavList" data-mobile-list>
         <li><a href={`${base}shop?sort=newest`} class="mobile-nav-link" data-i18n="nav.newIn">YENİ GELENLER</a></li>
         <li><a href="#" class="mobile-nav-link has-submenu" data-target="shopMenu" data-i18n="nav.shopAll">TÜM ÜRÜNLER <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 18l6-6-6-6"></path></svg></a></li>
+        {sections.map(s => <li><a href={base + s.id} class="mobile-nav-link" data-i18n={s.i18n}>{s.label}</a></li>)}
+        <li><a href={`${base}magazamiz`} class="mobile-nav-link" data-i18n="nav.store">MAĞAZAMIZ</a></li>
         <li><a href={`${base}about`} class="mobile-nav-link" data-i18n="nav.brand">HAKKIMIZDA</a></li>
         <li>
-          <div class="nav-widget">
-            <span class="nav-widget-title" data-i18n="cat.colors">RENKLER:</span>
-            <div class="color-swatches">
-              {['black','pink','dark','brown','grey','white','red','blue'].map(c => (
-                <a href={`${base}shop?color=${c}`} class="color-swatch" style={`background:${
-                  {black:'#2a2a2a',pink:'#e8b5ce',dark:'#111',brown:'#5c4033',grey:'#808080',white:'#f5f5f5',red:'#c94c4c',blue:'#6495ed'}[c]
-                }`} title={c.charAt(0).toUpperCase()+c.slice(1)}></a>
-              ))}
-            </div>
-          </div>
           <div class="nav-widget">
             <span class="nav-widget-title" data-i18n="cat.categories">KATEGORİLER:</span>
             <div class="category-thumbs">
               <a href={`${base}shop`} class="cat-thumb"><div class="cat-img-box"><span style="font-weight:900;font-size:10px;">O2Y+</span></div><span data-i18n="nav.shopAll">TÜM ÜRÜNLER</span></a>
-              <a href={`${base}shop?cat=jackets`} class="cat-thumb"><div class="cat-img-box"><span style="font-weight:900;font-size:10px;">JKT</span></div><span>JACKETS</span></a>
-              <a href={`${base}shop?cat=hoodies`} class="cat-thumb"><div class="cat-img-box"><img src={`${base}img/col-hoodies.jpg`} alt="Hoodies" /></div><span data-i18n="cat.hoodies">SWEATSHIRT</span></a>
-              <a href={`${base}shop?cat=sweatpants`} class="cat-thumb"><div class="cat-img-box"><img src={`${base}img/col-sweatpants.jpg`} alt="Sweatpants" /></div><span data-i18n="cat.sweatpants">EŞOFMAN</span></a>
-              <a href={`${base}shop?cat=crewnecks`} class="cat-thumb"><div class="cat-img-box"><img src={`${base}img/col-crewnecks.jpg`} alt="Crewnecks" /></div><span data-i18n="cat.crewnecks">CREWNECK</span></a>
+              {menuCategories.map(c => (
+                <a href={`${base}shop?cat=${c.id}`} class="cat-thumb" data-menu-cat={c.id}>
+                  <div class="cat-img-box">{c.img
+                    ? <img src={base + c.img} alt="" width="240" height="320" loading="lazy" />
+                    : <span style="font-weight:900;font-size:10px;">{c.initials}</span>}</div>
+                  <span data-i18n={c.i18n}>{c.label}</span>
+                </a>
+              ))}
             </div>
           </div>
         </li>
@@ -168,12 +186,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
         <button class="submenu-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"></path></svg> BACK</button>
         <ul class="nav-list">
           <li><a href={`${base}shop`} class="mobile-nav-link" data-i18n="nav.shopAll">TÜM ÜRÜNLER</a></li>
-          <li><a href={`${base}shop?cat=jeans`} class="mobile-nav-link" data-i18n="cat.jeans">KOT</a></li>
-          <li><a href={`${base}shop?cat=jackets`} class="mobile-nav-link">JACKETS</a></li>
-          <li><a href={`${base}shop?cat=hoodies`} class="mobile-nav-link" data-i18n="cat.hoodies">SWEATSHIRT</a></li>
-          <li><a href={`${base}shop?cat=sweatpants`} class="mobile-nav-link" data-i18n="cat.sweatpants">EŞOFMAN</a></li>
-          <li><a href={`${base}shop?cat=crewnecks`} class="mobile-nav-link" data-i18n="cat.crewnecks">CREWNECK</a></li>
-          <li><a href={`${base}shop?cat=tshirts`} class="mobile-nav-link" data-i18n="cat.tshirts">TİŞÖRT</a></li>
+          {menuCategories.map(c => <li data-menu-cat={c.id}><a href={`${base}shop?cat=${c.id}`} class="mobile-nav-link" data-i18n={c.i18n}>{c.label}</a></li>)}
         </ul>
       </div>
       <div class="mobile-nav-footer">
@@ -210,8 +223,8 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 
   <Footer />
 
-  <script is:inline src={`${base}js/i18n.js?v=7`}></script>
-  <script is:inline src={`${base}js/app.js?v=8`}></script>
+  <script is:inline src={`${base}js/i18n.js?v=8`}></script>
+  <script is:inline src={`${base}js/app.js?v=9`}></script>
   <script is:inline src={`${base}js/carousel-3d.js?v=14`}></script>
 </body>
 </html>

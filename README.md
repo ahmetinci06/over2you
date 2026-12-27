@@ -35,9 +35,13 @@ src/
 │   ├── LegalVar.astro            # injects company info into legal pages
 │   └── LegalWarning.astro
 ├── data/legal-vars.json          # company info source
+├── data/sections.json            # erkek, 1*, kadın: menu, home banners and pages
+├── data/store.json               # map pin and opening hours of the store page
 └── pages/
-    ├── index.astro               # home (hero slideshow, featured grid)
+    ├── index.astro               # home (hero slideshow + tiles, one per section)
     ├── shop.astro                # catalog + filters
+    ├── [section].astro           # /erkek, /1yildiz, /kadin
+    ├── magazamiz.astro           # store address, map, directions
     ├── product.astro             # PDP — gallery, 360, magnify, size picker
     ├── checkout.astro            # 3 payment paths
     ├── confirmation.astro
@@ -74,6 +78,23 @@ service that authenticates against bcrypt-hashed users and writes back to the
 storefront's JSON. Settings cover branding, IBAN, hero slides, shipping
 thresholds, WhatsApp number, and the announcement bar. `public/admin/` ships
 a static admin UI bundled with the build for in-storefront edits.
+
+## Sections
+
+`src/data/sections.json` drives the menu, the home slideshow, the home tiles and
+the section pages, all in the order of the file. A product belongs to a section
+when the panel ticked it (`product.sections`, e.g. `["erkek", "1yildiz"]`); one
+product can be in several. The panel keeps the same ids in its `SECTIONS` list.
+
+`banner` is `null` until the photos exist: the home page then shows the section
+name on a plain panel. To add them, put the files under `public/img/banner/` with
+new names (images are cached for an hour) and set
+`"banner": { "wide": "img/banner/x-wide.jpg", "tall": "img/banner/x-tall.jpg" }`.
+
+`src/data/store.json`: `mapQuery` is what Google Maps is asked for (`"lat,lng"`
+puts the pin exactly; empty = the imprint address), `hours` stays off the page
+while it is empty. Instagram and TikTok addresses come from the panel (Settings,
+Contact & Social); an empty one hides its icon.
 
 ## Payments
 

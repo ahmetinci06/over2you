@@ -240,6 +240,7 @@ window.O2Y = window.O2Y || {};
 window.O2Y.effectiveStock = effectiveStock;
 window.O2Y.effectiveStockSum = effectiveStockSum;
 window.O2Y.toast = toast;
+window.O2Y.socialUrl = socialUrl;
 
 // ===== CART =====
 const Cart = (function() {
@@ -391,15 +392,15 @@ const Cart = (function() {
 })();
 
 
-// ===== RENDER PRODUCTS (Shop Page Grid) =====
-function renderProducts(filter, targetEl) {
+// ===== RENDER PRODUCTS (Shop + Section Page Grids) =====
+function renderProducts(filter, targetEl, list) {
   const grid = targetEl || document.getElementById('shopProductGrid');
   if (!grid) return;
 
   const params = new URLSearchParams(window.location.search);
   const colorFilter = params.get('color');
 
-  let filtered = products;
+  let filtered = list || products;
   if (filter && filter !== 'all') filtered = filtered.filter(p => p.category === filter);
   if (colorFilter) filtered = filtered.filter(p => p.colorFamily === colorFilter);
 
@@ -451,6 +452,39 @@ function renderProducts(filter, targetEl) {
 }
 
 
+// ===== MENU + SOCIAL LINKS (follow the CMS data) =====
+// A category link whose page would be empty is left out of the phone menu.
+function hideEmptyCategories() {
+  document.querySelectorAll('[data-menu-cat]').forEach(el => {
+    el.hidden = !products.some(p => p.category === el.dataset.menuCat);
+  });
+}
+
+// The panel field takes a link ("https://www.tiktok.com/@name?x=1", "instagram.com/name")
+// or just the account name. Returns a link on that network, or '' for anything else.
+function socialUrl(network, value) {
+  const text = String(value || '').trim();
+  const host = network + '.com';
+  if (/^@?[\w.]+$/.test(text) && !text.toLowerCase().endsWith(host)) {
+    return `https://www.${host}/${network === 'tiktok' ? '@' : ''}${text.replace('@', '')}`;
+  }
+  try {
+    const url = new URL(/^https?:\/\//i.test(text) ? text : 'https://' + text);
+    const onNetwork = url.hostname === host || url.hostname.endsWith('.' + host);
+    return onNetwork && url.pathname.length > 1 ? `https://${url.hostname}${url.pathname}` : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function showSocialLinks(settings) {
+  document.querySelectorAll('[data-social]').forEach(el => {
+    const url = socialUrl(el.dataset.social, settings[el.dataset.social]);
+    if (url) el.href = url;
+    el.hidden = !url;
+  });
+}
+
 // ===== LOAD DATA FROM JSON (CMS-managed) =====
 window.productsReady = false;
 (async function loadData() {
@@ -465,6 +499,7 @@ window.productsReady = false;
         // Filter soft-deleted and draft (not yet published) products from public views.
         products = data.filter(p => !p.deletedAt && !p.draft);
         window.products = products;
+        hideEmptyCategories();
         const shopGrid = document.getElementById('shopProductGrid');
         if (shopGrid) {
           const params = new URLSearchParams(window.location.search);
@@ -482,6 +517,7 @@ window.productsReady = false;
       document.querySelectorAll('.logo-text').forEach(el => {
         if (settings.logoText) el.textContent = settings.logoText;
       });
+      showSocialLinks(settings);
     }
   } catch(e) { /* fallback to hardcoded data */ }
   finally {
