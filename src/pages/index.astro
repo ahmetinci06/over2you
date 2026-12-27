@@ -53,6 +53,8 @@ const slides = [
   /* The banner photos are portrait. A portrait screen shows them full, with the
      logo on top as in the artwork; on a landscape one the photo stands on one
      side and its wall fades into the slide's tone, where logo and button sit. */
+  /* Sideways swipes belong to the slider, not to the browser's back gesture. */
+  .slideshow { touch-action: pan-y pinch-zoom; }
   .slide { background: var(--tone); }
   .slide-img { height: 100svh; }
   .slide-overlay {

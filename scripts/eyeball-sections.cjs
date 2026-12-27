@@ -4,7 +4,8 @@
 //   1. Menu: same order on desktop and phone, every link opens a page
 //   2. Desktop header fits from 1000 px up, in TR and EN
 //   3. Home slides and tiles follow the same order and open the section pages; photos
-//      load, and logo and button of every slide are on the screen from phone to desktop
+//      load, logo and button of every slide are on the screen from phone to desktop, and
+//      a touch screen swipes both ways without leaving the page
 //   4. A section page lists only the products ticked for it; an empty one says "yakında"
 //   5. Phone menu leaves out categories without products, language toggle is reachable
 //   6. Panel's Instagram / TikTok values become working links; empty ones stay hidden
@@ -38,8 +39,8 @@ const SECTION_LINKS = ['/erkek', '/1yildiz', '/kadin'];
 (async () => {
   const browser = await chromium.launch();
   let settings = {};
-  const open = async (path, viewport) => {
-    const ctx = await browser.newContext({ viewport, locale: 'tr-TR' });
+  const open = async (path, viewport, device) => {
+    const ctx = await browser.newContext({ viewport, locale: 'tr-TR', ...device });
     const page = await ctx.newPage();
     page.on('pageerror', e => FAIL(`${path} page error: ${e.message}`));
     await page.route(/google\.com|instagram\.com/, route => route.abort());
@@ -110,6 +111,20 @@ const SECTION_LINKS = ['/erkek', '/1yildiz', '/kadin'];
   }
   check(await page.isVisible('.header .logo-text svg[aria-label="OVER2YOU"]'), 'header logo stays the drawing after the settings load', await texts(page, '.header .logo-text'));
   settings = {};
+  page = await open('/', { width: 844, height: 390 }, { hasTouch: true, isMobile: true });
+  check(await page.locator('.slideshow-arrow:visible').count() === 0, 'no arrows on a touch screen', true);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 240 }] : [] });
+  const seen = [];
+  for (const [from, to] of [[700, 200], [700, 200], [200, 700]]) {
+    await touch('touchStart', from);
+    await touch('touchMove', (from + to) / 2);
+    await touch('touchMove', to);
+    await touch('touchEnd');
+    await page.waitForTimeout(700);
+    seen.push(await page.$$eval('.slideshow-dot', dots => dots.findIndex(dot => dot.classList.contains('active'))));
+  }
+  check(same(seen, [1, 2, 1]), 'swipes move one slide forward and back', seen);
 
   console.log('Scenario 4: section pages');
   for (const [path, want] of [['/erkek', ['Erkek Kot', 'Ortak Ceket']], ['/kadin', ['Ortak Ceket']]]) {
