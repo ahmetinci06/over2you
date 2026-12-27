@@ -514,9 +514,6 @@ window.productsReady = false;
     if (settRes && settRes.ok) {
       const settings = await settRes.json();
       window.siteSettings = settings;
-      document.querySelectorAll('.logo-text').forEach(el => {
-        if (settings.logoText) el.textContent = settings.logoText;
-      });
       showSocialLinks(settings);
     }
   } catch(e) { /* fallback to hardcoded data */ }

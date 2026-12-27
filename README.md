@@ -34,11 +34,12 @@ src/
 │   ├── Footer.astro
 │   ├── LegalVar.astro            # injects company info into legal pages
 │   └── LegalWarning.astro
+├── assets/                       # the logo: over2you.svg (wordmark), r2y.svg (monogram)
 ├── data/legal-vars.json          # company info source
 ├── data/sections.json            # erkek, 1*, kadın: menu, home banners and pages
 ├── data/store.json               # map pin and opening hours of the store page
 └── pages/
-    ├── index.astro               # home (hero slideshow + tiles, one per section)
+    ├── index.astro               # home (opening slide, then a slide + tile per section)
     ├── shop.astro                # catalog + filters
     ├── [section].astro           # /erkek, /1yildiz, /kadin
     ├── magazamiz.astro           # store address, map, directions
@@ -86,10 +87,19 @@ the section pages, all in the order of the file. A product belongs to a section
 when the panel ticked it (`product.sections`, e.g. `["erkek", "1yildiz"]`); one
 product can be in several. The panel keeps the same ids in its `SECTIONS` list.
 
-`banner` is `null` until the photos exist: the home page then shows the section
-name on a plain panel. To add them, put the files under `public/img/banner/` with
-new names (images are cached for an hour) and set
-`"banner": { "wide": "img/banner/x-wide.jpg", "tall": "img/banner/x-tall.jpg" }`.
+`banner` is `null` until the photo exists: the home page then shows the section
+name on a plain panel. The photos are portrait and carry no logo or text, the page
+draws both. To add one, put it under `public/img/banner/` with a new name (images
+are cached for an hour) and set
+
+- `img`: the file
+- `side`: where the photo stands on a landscape screen; logo, button and tile title
+  take the other side, so it should be the empty one
+- `focus`, `tileFocus`: `object-position` in the slide and in the tile
+- `tone` (next to `banner`): the wall's colour, which the photo fades into
+
+The opening slide is in `src/pages/index.astro`. `public/img/og/over2you.jpg`, the
+picture that link previews show, is that slide at 1200x630.
 
 `src/data/store.json`: `mapQuery` is what Google Maps is asked for (`"lat,lng"`
 puts the pin exactly; empty = the imprint address), `hours` stays off the page

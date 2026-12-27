@@ -13,7 +13,7 @@ npm run eyeball         # hepsi, ilk fail'de durur
 # veya gruplar
 npm run eyeball:pdp     # 5 PDP senaryosu (yerel)
 npm run eyeball:mobile  # 4 mobile senaryosu (yerel)
-npm run eyeball:shop    # shop OOS + bölümler, mağaza, sosyal linkler (yerel)
+npm run eyeball:shop    # shop OOS + bölümler, bannerlar, mağaza, sosyal linkler (yerel)
 npm run eyeball:misc    # 3 misc senaryosu (cart/multi/360-counter)
 ```
 

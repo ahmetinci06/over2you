@@ -434,7 +434,7 @@
     <div class="tab-panel" id="tab-settings">
       <div class="main-header"><h1 class="main-title">Store Settings</h1><button class="btn btn-success" onclick="saveSettings()">Save & Deploy</button></div>
       <div class="card"><div class="card-title">Branding</div>
-        <div class="form-row"><div class="form-group"><label>Site Name</label><input id="s_siteName"></div><div class="form-group"><label>Logo Text</label><input id="s_logoText"></div></div>
+        <div class="form-row single"><div class="form-group"><label>Site Name</label><input id="s_siteName"></div></div>
       </div>
       <div class="card"><div class="card-title">Contact & Social</div>
         <div class="form-row"><div class="form-group"><label>Support Email</label><input id="s_supportEmail"></div><div class="form-group"><label>WhatsApp</label><input id="s_whatsappNumber" placeholder="905XXXXXXXXX"></div></div>
@@ -2331,7 +2331,7 @@ async function savePageContent() {
 
 // ===== SETTINGS =====
 function renderSettings() {
-  const fields = ['siteName','logoText','supportEmail','whatsappNumber','instagram','tiktok','freeShippingThreshold','shippingCost','bankName','bankHolder','bankIBAN'];
+  const fields = ['siteName','supportEmail','whatsappNumber','instagram','tiktok','freeShippingThreshold','shippingCost','bankName','bankHolder','bankIBAN'];
   fields.forEach(f => { const el = document.getElementById('s_' + f); if (el) el.value = settings[f] || ''; });
   fetch('/api/paytr/status', { cache: 'no-store' }).then(r => r.json()).then(st => {
     const el = document.getElementById('paytrStatusLine');
@@ -2341,7 +2341,6 @@ function renderSettings() {
 }
 async function saveSettings() {
   settings.siteName = document.getElementById('s_siteName').value;
-  settings.logoText = document.getElementById('s_logoText').value;
   settings.supportEmail = document.getElementById('s_supportEmail').value;
   settings.whatsappNumber = document.getElementById('s_whatsappNumber').value;
   settings.instagram = document.getElementById('s_instagram').value;

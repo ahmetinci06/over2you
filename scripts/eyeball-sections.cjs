@@ -3,7 +3,8 @@
 // matter. Tests:
 //   1. Menu: same order on desktop and phone, every link opens a page
 //   2. Desktop header fits from 1000 px up, in TR and EN
-//   3. Home slides and tiles follow the same order and open the section pages
+//   3. Home slides and tiles follow the same order and open the section pages; photos
+//      load, and logo and button of every slide are on the screen from phone to desktop
 //   4. A section page lists only the products ticked for it; an empty one says "yakında"
 //   5. Phone menu leaves out categories without products, language toggle is reachable
 //   6. Panel's Instagram / TikTok values become working links; empty ones stay hidden
@@ -86,10 +87,29 @@ const SECTION_LINKS = ['/erkek', '/1yildiz', '/kadin'];
 
   console.log('Scenario 3: home page');
   await page.evaluate(() => window.o2yApplyLang('tr'));
-  for (const [what, sel] of [['slides', '.slide .slide-btn'], ['tiles', '.media-grid-item']]) {
-    check(same(await paths(page, sel), SECTION_LINKS), `${what} open the sections in order`, await paths(page, sel));
+  for (const [what, sel, want] of [['slides', '.slide-btn', ['/shop?sort=newest', ...SECTION_LINKS]], ['tiles', '.media-grid-item', SECTION_LINKS]]) {
+    check(same(await paths(page, sel), want), `${what} open the right pages in order`, await paths(page, sel));
   }
-  check(same(await texts(page, '.media-grid-title'), SECTION_NAMES), 'tile titles', await texts(page, '.media-grid-title'));
+  check(same(await texts(page, '.media-grid-item'), SECTION_NAMES), 'tile titles', await texts(page, '.media-grid-item'));
+  const broken = await page.$$eval('.slide img, .media-grid img', imgs => Promise.all(imgs.map(async img => {
+    img.loading = 'eager';
+    return img.decode().then(() => null, () => img.src);
+  })).then(srcs => srcs.filter(Boolean)));
+  check(broken.length === 0, 'banner photos load', broken);
+  settings = { logoText: 'OLD TEXT' };
+  for (const viewport of [{ width: 320, height: 568 }, PHONE, { width: 844, height: 390 }, { width: 768, height: 1024 }, DESKTOP]) {
+    page = await open('/', viewport);
+    const off = [];
+    for (let i = 0; i < await page.locator('.slide').count(); i++) {
+      await page.locator('.slideshow-dot').nth(i).click();
+      await page.waitForTimeout(700);
+      const [logo, btn] = await page.locator('.slide').nth(i).evaluate(el => ['.slide-wordmark', '.slide-btn'].map(sel => el.querySelector(sel).getBoundingClientRect().toJSON()));
+      if (logo.left < 0 || logo.right > viewport.width || logo.width < 180 || logo.top < 40 || logo.bottom > btn.top || btn.bottom > viewport.height) off.push([i, logo, btn]);
+    }
+    check(off.length === 0, `logo and button of every slide are on a ${viewport.width}x${viewport.height} screen`, off);
+  }
+  check(await page.isVisible('.header .logo-text svg[aria-label="OVER2YOU"]'), 'header logo stays the drawing after the settings load', await texts(page, '.header .logo-text'));
+  settings = {};
 
   console.log('Scenario 4: section pages');
   for (const [path, want] of [['/erkek', ['Erkek Kot', 'Ortak Ceket']], ['/kadin', ['Ortak Ceket']]]) {
