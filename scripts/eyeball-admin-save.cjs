@@ -6,6 +6,7 @@
 //   4. Missing/unreadable input → red box names it, nothing is sent
 //   5. Editing an old product round-trips its prices
 //   6. New product after a draft and a refused save → form opens as clean as the first time
+//   7. Sections (Erkek, 1*, Kadın): ticked, saved, shown in the list, set for many at once
 //
 // Run with astro preview on :4321 (npm run preview).
 // Usage: node scripts/eyeball-admin-save.cjs
@@ -22,8 +23,13 @@ const PHOTO = { name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from('iV
 const draftProduct = {
   id: 1, name: 'Taslak Ceket', price: 84.5, salePrice: 60, category: 'jackets', categories: ['jackets'],
   sizes: ['S', 'M'], badge: 'SALE', stock: 'low-stock', stockQty: 7, sizeStock: { S: 3 },
-  outOfStock: true, draft: true, description: 'eski', images: [], images360: [], tags: ['eski'], sku: 'X1',
+  sections: ['1yildiz'], outOfStock: true, draft: true, description: 'eski', images: [], images360: [], tags: ['eski'], sku: 'X1',
   colors: [{ id: 'siyah', name: 'SİYAH', hex: '#111111', stock: 3, priceOverride: 1234.5 }],
+};
+
+const plainProduct = {
+  id: 2, name: 'Kot Pantolon', price: 3300, category: 'jeans', sizes: ['31'], badge: null, images: [],
+  colors: [{ id: 'standart', name: 'Standart', hex: '#111111' }],
 };
 
 (async () => {
@@ -39,7 +45,7 @@ const draftProduct = {
     const req = route.request();
     const { pathname } = new URL(req.url());
     if (pathname.startsWith('/api/products') && req.method() !== 'GET') sent.push(req.postDataJSON());
-    return route.fulfill({ json: { '/api/products': [draftProduct], '/api/orders': [] }[pathname] || {} });
+    return route.fulfill({ json: { '/api/products': [draftProduct, plainProduct], '/api/orders': [] }[pathname] || {} });
   });
   await page.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
   await page.click('.sidebar-link[data-tab="products"]');
@@ -60,7 +66,7 @@ const draftProduct = {
   const errorText = () => page.$eval('#saveError', el => (el.offsetParent ? el.textContent : ''));
   const formState = () => page.$$eval(
     '#productModal input:not([type="file"]), #productModal select, #productModal textarea, #productModal .chip',
-    els => els.map(el => `${el.id || el.dataset.size || el.className}=${el.type === 'checkbox' ? el.checked : el.value ?? el.textContent}`)
+    els => els.map(el => `${el.id || el.dataset.size || el.dataset.section || el.className}=${el.type === 'checkbox' ? el.checked : el.value ?? el.textContent}`)
   );
 
   console.log('Scenario 1: no color, stock typed under "Beden ve Stok"');
@@ -159,6 +165,34 @@ const draftProduct = {
   const carried = after.filter((v, i) => v !== pristine[i]);
   check(after.length === pristine.length && carried.length === 0, 'nothing carried over', carried);
   check(await errorText() === '', 'no stale error', await errorText());
+
+  await cancel();
+
+  console.log('Scenario 7: sections');
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const ticks = (box) => page.$$eval(`${box} input`, els => els.map(el => [el.parentElement.textContent.trim(), el.checked]));
+  await newProduct('Kot Pantolon', '3300');
+  check(same(await ticks('#p_sections'), [['Erkek', false], ['1*', false], ['Kadın', false]]), 'new form offers Erkek, 1*, Kadın, none ticked', await ticks('#p_sections'));
+  await page.check('#p_sections label:has-text("Kadın") input');
+  await page.check('#p_sections label:has-text("Erkek") input');
+  body = await save();
+  check(body && same(body.sections, ['erkek', 'kadin']), 'two ticks are saved', body && body.sections);
+  await page.click('#productTableBody tr:has-text("Taslak Ceket") button:has-text("Edit")');
+  check(same(await ticks('#p_sections'), [['Erkek', false], ['1*', true], ['Kadın', false]]), 'editing shows the saved tick', await ticks('#p_sections'));
+  await page.uncheck('#p_sections label:has-text("1*") input');
+  body = await save();
+  check(body && same(body.sections, []), 'a removed tick is saved', body && body.sections);
+  const listed = await page.$$eval('#productTableBody td:nth-child(3) .product-id', els => els.map(el => el.textContent));
+  check(same(listed, ['1*', 'bölüm yok']), 'the list says which section each product is in', listed);
+
+  await page.check('#selectAll');
+  await page.click('#bulkActions button:has-text("Bölüm Seç")');
+  check((await ticks('#bulkSections')).every(([, on]) => !on), 'bulk: only shared sections start ticked', await ticks('#bulkSections'));
+  await page.check('#bulkSections label:has-text("Erkek") input');
+  sent.length = 0;
+  await page.click('#bulkSectionsModal button:has-text("Uygula")');
+  await page.waitForTimeout(300);
+  check(same(sent, [{ sections: ['erkek'] }, { sections: ['erkek'] }]), 'bulk: each product gets only the new sections, stock is not sent', sent);
 
   await browser.close();
   console.log('\nExit code: ' + (process.exitCode || 0));

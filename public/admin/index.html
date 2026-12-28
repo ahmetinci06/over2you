@@ -153,6 +153,8 @@
     /* chip-input shared by categories + tags */
     .chip-input { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: #fff; min-height: 36px; }
     .chip-list { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .section-ticks { display: flex; gap: 0.5rem 1.5rem; flex-wrap: wrap; padding: 0.35rem 0; }
+    .section-ticks label { display: flex; align-items: center; gap: 0.45rem; font-size: 14px; font-weight: 600; cursor: pointer; }
     .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; background: var(--accent-light); border: 1px solid var(--border); border-radius: 14px; font-size: 11px; line-height: 1.4; color: var(--text); }
     .chip button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; border-radius: 50%; }
     .chip button:hover { color: var(--danger); }
@@ -365,6 +367,7 @@
           <button class="btn btn-sm btn-danger" onclick="bulkDelete()">🗑 Sil</button>
           <button class="btn btn-sm btn-outline" onclick="openBulkStock()">📦 Stok Güncelle</button>
           <button class="btn btn-sm btn-outline" onclick="openBulkCategory()">📁 Kategori Değiştir</button>
+          <button class="btn btn-sm btn-outline" onclick="openBulkSections()">🏷 Bölüm Seç</button>
           <button class="btn btn-sm btn-outline" onclick="bulkBadge('NEW')">Set NEW</button>
           <button class="btn btn-sm btn-outline" onclick="bulkBadge('SALE')">Set SALE</button>
           <button class="btn btn-sm btn-outline" onclick="bulkBadge('')">Clear Badge</button>
@@ -431,7 +434,7 @@
     <div class="tab-panel" id="tab-settings">
       <div class="main-header"><h1 class="main-title">Store Settings</h1><button class="btn btn-success" onclick="saveSettings()">Save & Deploy</button></div>
       <div class="card"><div class="card-title">Branding</div>
-        <div class="form-row"><div class="form-group"><label>Site Name</label><input id="s_siteName"></div><div class="form-group"><label>Logo Text</label><input id="s_logoText"></div></div>
+        <div class="form-row single"><div class="form-group"><label>Site Name</label><input id="s_siteName"></div></div>
       </div>
       <div class="card"><div class="card-title">Contact & Social</div>
         <div class="form-row"><div class="form-group"><label>Support Email</label><input id="s_supportEmail"></div><div class="form-group"><label>WhatsApp</label><input id="s_whatsappNumber" placeholder="905XXXXXXXXX"></div></div>
@@ -489,6 +492,11 @@
       <summary>Temel Bilgiler</summary>
       <div class="form-section-body">
         <div class="form-row"><div class="form-group"><label>Product Name <span class="required-mark">*</span></label><input id="p_name" placeholder="Hoodie Lapis Blue" required minlength="3"><span class="field-error">En az 3 karakter olmalı.</span></div><div class="form-group"><label>Primary Category</label><select id="p_category"><option value="jeans">Jeans / Kot</option><option value="jackets">Jackets</option><option value="hoodies">Hoodies</option><option value="sweatpants">Sweatpants</option><option value="crewnecks">Crewnecks</option><option value="tshirts">T-Shirts</option><option value="accessories">Accessories</option></select></div></div>
+        <div class="form-row single"><div class="form-group">
+          <label>Bölümler (menüde hangisinde çıksın? birden fazla seçilebilir)</label>
+          <div class="section-ticks" id="p_sections"></div>
+          <p style="font-size:11px;color:var(--muted);margin:0;">Hiçbiri seçilmezse ürün yalnız "Tüm Ürünler" sayfasında çıkar.</p>
+        </div></div>
         <div class="form-row single"><div class="form-group">
           <label>Ek kategoriler (chip — primary kategori dahil tüm kategoriler chip listesindekiler. Enter veya virgül ile ekle)</label>
           <div class="chip-input">
@@ -669,6 +677,19 @@
     <div class="btn-group" style="justify-content:flex-end;gap:0.5rem;margin-top:1rem;">
       <button type="button" class="btn btn-outline" onclick="closeBulkCategory()">Vazgeç</button>
       <button type="button" class="btn btn-primary" onclick="applyBulkCategory()">Uygula</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk sections modal -->
+<div class="modal-overlay" id="bulkSectionsModal" onclick="if(event.target===this) closeBulkSections();" role="dialog" aria-modal="true">
+  <div class="modal" style="max-width:440px;">
+    <h3 style="font-size:15px;font-weight:800;margin-bottom:0.75rem;">Bölüm Seç</h3>
+    <p style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:1rem;"><strong id="bulkSectionsCount" style="color:var(--text);">0</strong> ürün yalnız burada işaretli bölümlerde çıkar. Hiçbiri seçilmezse yalnız "Tüm Ürünler" sayfasında çıkar.</p>
+    <div class="section-ticks" id="bulkSections"></div>
+    <div class="btn-group" style="justify-content:flex-end;gap:0.5rem;margin-top:1rem;">
+      <button type="button" class="btn btn-outline" onclick="closeBulkSections()">Vazgeç</button>
+      <button type="button" class="btn btn-primary" onclick="applyBulkSections()">Uygula</button>
     </div>
   </div>
 </div>
@@ -1013,6 +1034,22 @@ function renderDashboard() {
   `;
 }
 
+// ===== SECTIONS (the shop's /erkek, /1yildiz and /kadin pages) =====
+// Same ids and order as src/data/sections.json; stored as product.sections.
+const SECTIONS = [{ id: 'erkek', label: 'Erkek' }, { id: '1yildiz', label: '1*' }, { id: 'kadin', label: 'Kadın' }];
+const inSection = (p, id) => Array.isArray(p.sections) && p.sections.includes(id);
+function sectionNames(p) {
+  return SECTIONS.filter(s => inSection(p, s.id)).map(s => s.label).join(', ') || 'bölüm yok';
+}
+function renderSectionTicks(boxId, isTicked) {
+  document.getElementById(boxId).innerHTML = SECTIONS.map(s =>
+    `<label><input type="checkbox" data-section="${s.id}" ${isTicked(s.id) ? 'checked' : ''}> ${s.label}</label>`
+  ).join('');
+}
+function tickedSections(boxId) {
+  return [...document.querySelectorAll(`#${boxId} input:checked`)].map(el => el.dataset.section);
+}
+
 // ===== PRODUCTS (Production) =====
 function renderProducts() {
   // Update category filter
@@ -1049,7 +1086,7 @@ function filterProducts() {
     return `<tr${isDeleted ? ' style="opacity:0.45;"' : ''}>
       <td>${isDeleted ? '' : `<input type="checkbox" data-idx="${idx}" class="product-cb" ${selectedProducts.has(idx)?'checked':''} onchange="toggleSelect(${idx})">`}</td>
       <td><div class="product-cell"><div class="swatch" style="background:${(p.colors && p.colors[0] && p.colors[0].hex) || '#ccc'};"></div><div><div class="product-name">${p.name}${isDeleted ? ' <span style="font-size:10px;color:var(--danger);font-weight:600;">(SİLİNDİ)</span>' : ''}${(!isDeleted && p.draft) ? ' <span class="badge badge-stock" title="Mağazada gösterilmiyor">TASLAK</span>' : ''}</div><div class="product-id">#${p.id}</div></div></div></td>
-      <td style="text-transform:capitalize;">${p.category}</td>
+      <td style="text-transform:capitalize;">${p.category}<div class="product-id">${sectionNames(p)}</div></td>
       <td>${(typeof p.salePrice === 'number' && p.salePrice < p.price) ? `<strong>₺${p.salePrice.toFixed(2)}</strong> <span style="text-decoration:line-through;color:var(--muted);font-size:11px;">₺${p.price.toFixed(2)}</span>` : `₺${p.price.toFixed(2)}`}</td>
       <td style="font-size:11px;">${p.sizes.join(', ')}</td>
       <td>${stockCell(p)}</td>
@@ -1205,6 +1242,34 @@ async function applyBulkCategory() {
     toast('Hata: ' + e.message, true);
   }
 }
+// Bulk sections — the ticks replace the sections of every selected product. Only this
+// field is sent, the server merges it: a whole-product PUT would also write back the
+// stock this page loaded earlier.
+function openBulkSections() {
+  const targets = [...selectedProducts].map(i => products[i]).filter(Boolean);
+  if (!targets.length) return;
+  document.getElementById('bulkSectionsCount').textContent = String(targets.length);
+  renderSectionTicks('bulkSections', id => targets.every(p => inSection(p, id)));
+  document.getElementById('bulkSectionsModal').classList.add('open');
+}
+function closeBulkSections() {
+  document.getElementById('bulkSectionsModal').classList.remove('open');
+}
+async function applyBulkSections() {
+  const sections = tickedSections('bulkSections');
+  const targets = [...selectedProducts].map(i => products[i]).filter(Boolean);
+  closeBulkSections();
+  try {
+    for (const p of targets) {
+      await api('/api/products/' + p.id, { method: 'PUT', body: JSON.stringify({ sections }) });
+    }
+    products = await api('/api/products');
+    renderProducts();
+    toast(`${targets.length} ürünün bölümleri güncellendi`);
+  } catch (e) {
+    toast('Hata: ' + e.message, true);
+  }
+}
 async function bulkBadge(badge) {
   if (!selectedProducts.size) return;
   const targets = [...selectedProducts].map(i => products[i]).filter(Boolean);
@@ -1228,6 +1293,7 @@ function openProductModal(product) {
   document.getElementById('saveError').style.display = 'none';
   editImages = [];
   edit360Slots = Array(SLOT_COUNT).fill(null);
+  renderSectionTicks('p_sections', id => !!product && inSection(product, id));
   if (product) {
     document.getElementById('p_id').value = product.id;
     document.getElementById('p_name').value = product.name;
@@ -1825,6 +1891,7 @@ async function saveProduct() {
       salePrice: salePriceVal || null,
       category: document.getElementById('p_category').value,
       categories: editCategories.length > 0 ? editCategories : (document.getElementById('p_category').value ? [document.getElementById('p_category').value] : []),
+      sections: tickedSections('p_sections'),
       sizes: document.getElementById('p_sizes').value.split(',').map(s => s.trim()).filter(Boolean),
       badge: document.getElementById('p_badge').value || null,
       // G9: top-level color/colorName/colorFamily removed. colors[] (built below)
@@ -2264,7 +2331,7 @@ async function savePageContent() {
 
 // ===== SETTINGS =====
 function renderSettings() {
-  const fields = ['siteName','logoText','supportEmail','whatsappNumber','instagram','tiktok','freeShippingThreshold','shippingCost','bankName','bankHolder','bankIBAN'];
+  const fields = ['siteName','supportEmail','whatsappNumber','instagram','tiktok','freeShippingThreshold','shippingCost','bankName','bankHolder','bankIBAN'];
   fields.forEach(f => { const el = document.getElementById('s_' + f); if (el) el.value = settings[f] || ''; });
   fetch('/api/paytr/status', { cache: 'no-store' }).then(r => r.json()).then(st => {
     const el = document.getElementById('paytrStatusLine');
@@ -2274,7 +2341,6 @@ function renderSettings() {
 }
 async function saveSettings() {
   settings.siteName = document.getElementById('s_siteName').value;
-  settings.logoText = document.getElementById('s_logoText').value;
   settings.supportEmail = document.getElementById('s_supportEmail').value;
   settings.whatsappNumber = document.getElementById('s_whatsappNumber').value;
   settings.instagram = document.getElementById('s_instagram').value;

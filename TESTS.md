@@ -9,11 +9,11 @@ Bu dosya QA session'larında uçtan-uca senaryoları + sayfa-sayfa kontrol nokta
 # Tipik QA akışı
 npm run build && npx astro preview --port 4321 &
 sleep 3
-npm run eyeball         # 15 script, ilk fail'de durur
+npm run eyeball         # hepsi, ilk fail'de durur
 # veya gruplar
 npm run eyeball:pdp     # 5 PDP senaryosu (yerel)
 npm run eyeball:mobile  # 4 mobile senaryosu (yerel)
-npm run eyeball:shop    # 1 shop OOS senaryosu (yerel)
+npm run eyeball:shop    # shop OOS + bölümler, bannerlar, mağaza, sosyal linkler (yerel)
 npm run eyeball:misc    # 3 misc senaryosu (cart/multi/360-counter)
 ```
 
@@ -167,6 +167,19 @@ Pre-push hook YOK — preview olmadan eyeball'ların yarısı fail eder, otomasy
 
 ---
 
+## Senaryo 7 — Bölümler, mağaza sayfası, sosyal linkler
+
+**Persona:** Brand owner + shopper. **Sayfa:** `/admin`, `/erkek`, `/1yildiz`, `/kadin`, `/magazamiz`, `/about`
+
+1. Ürünü edit → "Erkek" ve "1*" işaretle → Save → ürün iki sayfada da görünür
+2. Listeden birkaç ürün seç → "Bölüm Seç" → yalnız bölümler değişir, fiyat ve stok aynı kalır
+3. İşaretli ürünü olmayan bölüm → "Bu bölüm yakında."
+4. Settings'e Instagram / TikTok adresi yaz → Save → footer'da ikon çıkar ve hesaba gider; alan boşsa ikon yok
+5. `/about` → Instagram kutusu hesabın son gönderilerini gösterir (yalnız canlıda denenir)
+6. `/magazamiz` → harita pini dükkânda; "Yol tarifi al" telefonda Google Haritalar'ı açar (yalnız canlıda denenir)
+
+---
+
 ## Regresyon Paneli
 
 Her push öncesi `npm run eyeball` PASS olmalı (preview 4321'de ayakta + son commit prod'a deploy edilmiş).
@@ -176,9 +189,9 @@ Her push öncesi `npm run eyeball` PASS olmalı (preview 4321'de ayakta + son co
 | Hepsi | `npm run eyeball` | tüm `eyeball-*.cjs` sırayla, ilk fail'de durur | karma (yerel + prod) |
 | PDP | `npm run eyeball:pdp` | thumbs · swatches · sizestock · magnify · 360-partial | thumbs/swatches: PROD, kalanı YEREL |
 | Mobile | `npm run eyeball:mobile` | zoom · pan · scroll · pinch-hint | YEREL (preview) |
-| Shop | `npm run eyeball:shop` | shop-oos | YEREL (preview) |
+| Shop | `npm run eyeball:shop` | shop-oos · sections | YEREL (preview) |
 | Misc | `npm run eyeball:misc` | 360-counter · cart · multi | counter: YEREL, cart/multi: PROD |
-| Admin form | `node scripts/eyeball-admin-save.cjs` | kayıt · fiyat biçimi · kırmızı kutu · temiz form | YEREL (preview), `/api/*` mock |
+| Admin form | `node scripts/eyeball-admin-save.cjs` | kayıt · fiyat biçimi · kırmızı kutu · temiz form · bölümler | YEREL (preview), `/api/*` mock |
 | Admin | `node scripts/eyeball-admin-upload.cjs` | upload 200/413/415 + JSON shape | PROD (over2you.shop/api/upload), token signed from `/opt/over2you-cms/.env`; skip-cleanly when env yok |
 
 **Yerel-only hızlı doğrulama** (preview ayakta, prod'a dokunmadan):

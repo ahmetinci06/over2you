@@ -1,4 +1,6 @@
 ---
+import legal from '../data/legal-vars.json';
+import Wordmark from '../assets/over2you.svg';
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 ---
 <footer class="footer">
@@ -20,19 +22,20 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   <!-- Main row: 4 cols (1.5fr brand + 1fr × 3 from existing CSS) -->
   <div class="footer-grid">
     <div class="footer-col footer-col-brand">
-      <a href={base} class="footer-logo">OVER2YOU</a>
+      <a href={base} class="footer-logo"><Wordmark role="img" aria-label="OVER2YOU" width="190" /></a>
       <p class="footer-tagline">Premium temel parçalar, zamansız tasarım.</p>
       <div class="footer-social">
-        <a href="#" aria-label="Instagram" class="footer-social-link"><img src={`${base}img/social/instagram.svg?v=2`} alt="" width="22" height="22" /></a>
-        <a href="#" aria-label="TikTok" class="footer-social-link"><img src={`${base}img/social/tiktok.svg?v=2`} alt="" width="22" height="22" /></a>
-        <a href="#" aria-label="X" class="footer-social-link"><img src={`${base}img/social/x.svg?v=2`} alt="" width="22" height="22" /></a>
+        <!-- Addresses come from the panel (Settings, Contact & Social); app.js shows the ones that are set. -->
+        <a data-social="instagram" hidden target="_blank" rel="noopener" aria-label="Instagram" class="footer-social-link"><img src={`${base}img/social/instagram.svg?v=2`} alt="" width="22" height="22" /></a>
+        <a data-social="tiktok" hidden target="_blank" rel="noopener" aria-label="TikTok" class="footer-social-link"><img src={`${base}img/social/tiktok.svg?v=2`} alt="" width="22" height="22" /></a>
       </div>
     </div>
     <div class="footer-col">
       <h4>İLETİŞİM</h4>
       <p data-i18n="footer.supportText">SİPARİŞ SORULARI İÇİN BİZE ULAŞIN</p>
-      <a href="mailto:SUPPORT@OVER2YOU.COM">SUPPORT@OVER2YOU.COM</a>
+      <a href={`mailto:${legal.COMPANY_EMAIL}`}>{legal.COMPANY_EMAIL}</a>
       <p data-i18n="footer.weekdays">(PAZARTESİ-CUMA)</p>
+      <a href={`${base}magazamiz`} data-i18n="nav.store">MAĞAZAMIZ</a>
     </div>
     <div class="footer-col">
       <h4 data-i18n="footer.service">Hizmet</h4>
@@ -158,11 +161,8 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 
   /* Brand col content (uses existing .footer-grid 1.5fr slot) */
   .footer-col-brand .footer-logo {
-    display: block;
-    font: var(--heading-font-style) 900 1.5rem/1 var(--heading-font-family);
+    display: inline-block;
     color: #fff;
-    text-decoration: none;
-    letter-spacing: 0.02em;
     margin-bottom: 0.75rem;
   }
   .footer-col-brand .footer-tagline {
@@ -187,6 +187,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     opacity: 0.7;
     transition: opacity 0.2s ease;
   }
+  .footer-social-link[hidden] { display: none; }
   .footer-social-link img {
     width: 22px;
     height: 22px;

@@ -1,0 +1,97 @@
+---
+import Layout from '../layouts/Layout.astro';
+import legal from '../data/legal-vars.json';
+import store from '../data/store.json';
+// store.mapQuery is what Google Maps is asked for ("lat,lng" puts the pin exactly);
+// empty means the address on the imprint page. Hours show once store.hours is set.
+const place = encodeURIComponent(store.mapQuery || legal.COMPANY_ADDRESS);
+const { tr, en } = store.hours;
+---
+<Layout title="Mağazamız — Over2You" description="Over2You mağazası: adres, harita ve yol tarifi.">
+  <section class="store">
+    <div class="store-info">
+      <h1 data-i18n="nav.store">MAĞAZAMIZ</h1>
+      <h2 data-i18n="store.address">Adres</h2>
+      <p>{legal.COMPANY_ADDRESS}</p>
+      {tr && (
+        <>
+          <h2 data-i18n="store.hours">Çalışma saatleri</h2>
+          <p class="store-tr">{tr}</p>
+          <p class="store-en">{en || tr}</p>
+        </>
+      )}
+      <h2 data-i18n="store.phone">Telefon</h2>
+      <p><a href={`tel:${legal.COMPANY_PHONE.replace(/\s/g, '')}`}>{legal.COMPANY_PHONE}</a></p>
+      <div class="store-actions">
+        <a class="store-btn" href={`https://www.google.com/maps/dir/?api=1&destination=${place}`} target="_blank" rel="noopener" data-i18n="store.directions">YOL TARİFİ AL</a>
+        <a class="store-btn store-btn--plain" href={`https://www.google.com/maps/search/?api=1&query=${place}`} target="_blank" rel="noopener" data-i18n="store.openMap">GOOGLE HARİTALAR'DA AÇ</a>
+      </div>
+    </div>
+    <iframe
+      class="store-map"
+      src={`https://www.google.com/maps?q=${place}&z=17&output=embed`}
+      title="Over2You mağazası, Google Haritalar"
+      loading="lazy"
+      referrerpolicy="no-referrer-when-downgrade"
+      allowfullscreen></iframe>
+  </section>
+</Layout>
+
+<style>
+  .store {
+    display: grid;
+    max-width: 85rem;
+    margin: 0 auto;
+    padding: 5rem var(--container-gutter) 4rem;
+    gap: 2.5rem;
+  }
+  .store h1 {
+    font: 900 2rem/1.1 var(--heading-font-family);
+    letter-spacing: var(--heading-letter-spacing);
+    margin-bottom: 1.5rem;
+  }
+  .store h2 {
+    font: 700 var(--text-xs)/1 var(--heading-font-family);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgb(var(--text-color) / 0.55);
+    margin-bottom: 0.5rem;
+  }
+  .store-info p {
+    font-size: var(--text-lg);
+    margin-bottom: 1.5rem;
+  }
+  :global(html[lang='en']) .store-tr,
+  :global(html:not([lang='en'])) .store-en { display: none; }
+  .store-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .store-btn {
+    padding: 1rem 1.75rem;
+    border: 1px solid rgb(var(--button-background));
+    background: rgb(var(--button-background));
+    color: rgb(var(--button-text-color));
+    font: 800 var(--text-sm)/1 var(--heading-font-family);
+    letter-spacing: 0.05em;
+    text-align: center;
+  }
+  .store-btn--plain {
+    background: none;
+    color: rgb(var(--text-color));
+  }
+  .store-map {
+    width: 100%;
+    height: 420px;
+    border: 0;
+    background: rgb(var(--text-color) / 0.05);
+  }
+  @media (max-width: 767px) {
+    .store-btn { flex: 1 1 100%; }
+  }
+  @media (min-width: 768px) {
+    .store { grid-template-columns: minmax(18rem, 1fr) 2fr; }
+    .store-map { height: 560px; }
+  }
+</style>

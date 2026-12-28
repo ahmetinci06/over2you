@@ -1,0 +1,14 @@
+[
+  {
+    "id": "erkek", "label": "ERKEK", "i18n": "nav.men", "tone": "#8d877c",
+    "banner": { "img": "img/banner/erkek.jpg", "side": "right", "focus": "70% 33%", "tileFocus": "70% 22%" }
+  },
+  {
+    "id": "1yildiz", "label": "1*", "i18n": null, "tone": "#18233f",
+    "banner": null
+  },
+  {
+    "id": "kadin", "label": "KADIN", "i18n": "nav.women", "tone": "#5c5856",
+    "banner": { "img": "img/banner/kadin.jpg", "side": "left", "focus": "4% 80%", "tileFocus": "4% 40%" }
+  }
+]

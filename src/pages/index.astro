@@ -1,58 +1,109 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Wordmark from '../assets/over2you.svg';
+import sections from '../data/sections.json';
+interface Banner { img: string; side: string; focus: string; tileFocus?: string }
 const base = (import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/');
+const tiles = sections.map(s => ({ ...s, href: s.id, banner: s.banner as Banner | null }));
+const slides = [
+  {
+    href: 'shop?sort=newest', label: 'NEW COLORS', i18n: null, tone: '#4a4b4e',
+    banner: { img: 'img/banner/giris.jpg', side: 'right', focus: '50% 42%' },
+  },
+  ...tiles,
+];
 ---
 <Layout title="Over2You | OFFICIAL WEBSITE" transparentHeader={true}>
   <h1 class="visually-hidden">over2you — premium streetwear ve esansiyel parçalar</h1>
   <section class="slideshow" id="slideshow">
     <div class="slideshow-track" id="slideshowTrack">
-      <div class="slide">
-        <img class="slide-img mobile" src={`${base}img/hero-mobile-1.jpg`} alt="New Colors" />
-        <img class="slide-img desktop" src={`${base}img/hero-desktop-1.jpg`} alt="New Colors" />
-        <div class="slide-overlay">
-          <span class="logo-text" style="color:#fff;margin-bottom:1.5rem;font-size:3.5rem;">OVER2YOU</span>
-          <a href={`${base}shop`} class="slide-btn">NEW COLORS ONLINE</a>
+      {slides.map((s, i) => (
+        <div class={`slide slide--${s.banner ? s.banner.side : 'right'}`} style={`--tone:${s.tone}`}>
+          {s.banner
+            ? <img class="slide-img" src={base + s.banner.img} style={`object-position:${s.banner.focus}`} alt="" loading={i ? 'lazy' : 'eager'} fetchpriority={i ? 'auto' : 'high'} />
+            : <div class="slide-img panel" aria-hidden="true">{s.label}</div>}
+          <div class="slide-overlay">
+            <Wordmark class="slide-wordmark" aria-hidden="true" />
+            <a href={base + s.href} class="slide-btn" data-i18n={s.i18n}>{s.label}</a>
+          </div>
         </div>
-      </div>
-      <div class="slide">
-        <img class="slide-img mobile" src={`${base}img/hero-mobile-2.jpg`} alt="Collection" />
-        <img class="slide-img desktop" src={`${base}img/hero-desktop-2.jpg`} alt="Collection" />
-        <div class="slide-overlay">
-          <span class="logo-text" style="color:#fff;margin-bottom:1.5rem;font-size:3.5rem;">OVER2YOU</span>
-          <a href={`${base}shop?cat=women`} class="slide-btn">WOMEN</a>
-        </div>
-      </div>
-      <div class="slide">
-        <img class="slide-img mobile" src={`${base}img/hero-mobile-3.jpg`} alt="Collection" />
-        <img class="slide-img desktop" src={`${base}img/hero-desktop-3.jpg`} alt="Collection" />
-        <div class="slide-overlay">
-          <span class="logo-text" style="color:#fff;margin-bottom:1.5rem;font-size:3.5rem;">OVER2YOU</span>
-          <a href={`${base}shop`} class="slide-btn">SHOP NOW</a>
-        </div>
-      </div>
+      ))}
     </div>
     <button class="slideshow-arrow prev" id="slidePrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
     <button class="slideshow-arrow next" id="slideNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
     <div class="slideshow-dots" id="slideshowDots">
-      <button class="slideshow-dot active" data-index="0"></button>
-      <button class="slideshow-dot" data-index="1"></button>
-      <button class="slideshow-dot" data-index="2"></button>
+      {slides.map((_, i) => <button class={`slideshow-dot${i === 0 ? ' active' : ''}`} data-index={i}></button>)}
     </div>
   </section>
 
   <section class="media-grid">
-    <a href={`${base}shop`} class="media-grid-item">
-      <img src={`${base}img/grid-1.jpg`} alt="Over2You+ Basics" />
-      <div class="media-grid-overlay"><span class="logo-text" style="color:#fff;font-size:24px;margin-bottom:0.5rem;">OVER2YOU+</span><span class="media-grid-title">Basics</span></div>
-    </a>
-    <a href={`${base}shop?cat=women`} class="media-grid-item">
-      <img src={`${base}img/grid-2.jpg`} alt="Women" />
-      <div class="media-grid-overlay"><span class="logo-text" style="color:#fff;font-size:24px;margin-bottom:0.5rem;">OVER2YOU</span><span class="media-grid-title">WOMEN</span></div>
-    </a>
-    <a href="#" class="media-grid-item">
-      <img src={`${base}img/grid-3.jpg`} alt="Over2You Active" />
-      <div class="media-grid-overlay"><span class="logo-text" style="color:#fff;font-size:24px;margin-bottom:0.5rem;">O2Y ACTIVE</span><span class="media-grid-title">Over2You Active</span></div>
-    </a>
+    {tiles.map(s => (
+      <a href={base + s.href} class="media-grid-item" style={`--tone:${s.tone}`}>
+        {s.banner
+          ? <><img src={base + s.banner.img} style={`object-position:${s.banner.tileFocus}`} alt="" loading="lazy" />
+              <div class="media-grid-overlay" style={`align-items:flex-${s.banner.side === 'left' ? 'end' : 'start'}`}><span class="media-grid-title" data-i18n={s.i18n}>{s.label}</span></div></>
+          : <div class="panel panel--tile">{s.label}</div>}
+      </a>
+    ))}
   </section>
 
 </Layout>
+
+<style>
+  /* The banner photos are portrait. A portrait screen shows them full, with the
+     logo on top as in the artwork; on a landscape one the photo stands on one
+     side and its wall fades into the slide's tone, where logo and button sit. */
+  /* Sideways swipes belong to the slider, not to the browser's back gesture. */
+  .slideshow { touch-action: pan-y pinch-zoom; }
+  .slide { background: var(--tone); }
+  .slide-img { height: 100svh; }
+  .slide-overlay {
+    justify-content: space-between;
+    padding: 4.25rem 1rem 3.25rem;
+    background: linear-gradient(rgb(0 0 0 / 0.4), transparent 30% 70%, rgb(0 0 0 / 0.4));
+  }
+  .slide-wordmark {
+    width: min(78%, 34rem);
+    height: auto;
+    color: #fff;
+  }
+  /* Touch screens swipe. */
+  @media (max-width: 767px), (hover: none) {
+    .slideshow-arrow { display: none; }
+  }
+  @media (min-aspect-ratio: 1/1) {
+    .slide { --photo: min(56%, 820px); }
+    .slide-img { width: var(--photo); }
+    .slide--right .slide-img { margin-left: auto; }
+    .slide--right img { mask-image: linear-gradient(to right, transparent, #000 38%); }
+    .slide--left img { mask-image: linear-gradient(to left, transparent, #000 38%); }
+    .slide-overlay {
+      justify-content: center;
+      gap: 2.25rem;
+      background: linear-gradient(rgb(0 0 0 / 0.45), transparent 9rem);
+    }
+    .slide--right .slide-overlay { padding-right: var(--photo); }
+    .slide--left .slide-overlay { padding-left: var(--photo); }
+    .slide-wordmark { width: 70%; }
+  }
+
+  /* Thirds of an odd width leave hairlines between the tiles. */
+  .media-grid { background: #1c1c1c; }
+  .media-grid-overlay {
+    justify-content: flex-end;
+    padding: 1.25rem var(--container-gutter);
+    background: linear-gradient(transparent 50%, rgb(0 0 0 / 0.55));
+  }
+  .media-grid-title { font-size: 1.5rem; }
+
+  /* A section whose photo is still to come shows its name instead. */
+  .panel {
+    display: grid;
+    place-items: center;
+    background: var(--tone);
+    font: 900 min(70vw, 60vh)/1 var(--heading-font-family);
+    letter-spacing: -0.04em;
+    color: #fff;
+  }
+  .panel--tile { height: 360px; font-size: 15rem; }
+</style>
