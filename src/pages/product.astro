@@ -232,7 +232,7 @@ const base = (import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL 
                 ${product.sizes.map(s => {
                   const qty = window.O2Y && window.O2Y.effectiveStock ? window.O2Y.effectiveStock(product, stockColor(defaultColor), s) : null;
                   const oos = qty === 0;
-                  return `<button class="size-btn${oos ? ' out-of-stock' : ''}" data-size="${s}" ${oos ? 'disabled' : ''} style="padding:0.5rem 1rem;border:1px solid rgb(var(--border-color));background:transparent;font:var(--heading-font-style) 600 11px/1 var(--heading-font-family);cursor:pointer;transition:all 0.2s;">${s}</button>`;
+                  return `<button class="size-btn${oos ? ' out-of-stock' : ''}" data-size="${s}" ${oos ? 'disabled' : ''} style="padding:0.5rem 1rem;border:1px solid rgb(var(--border-color));background:transparent;font:var(--heading-font-style) 600 11px/1 var(--heading-font-family);cursor:pointer;transition:all 0.2s;">${window.O2Y.sizeLabel(s)}</button>`;
                 }).join('')}
               </div>
             </div>

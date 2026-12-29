@@ -236,11 +236,18 @@ function toast(msg, opts) {
   __o2yToastTimeout = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
+// Sizes are shown in capitals however they were typed in the panel ("s" → "S").
+// Only for text on the page: stock, cart and orders match the size as it was typed.
+function sizeLabel(size) {
+  return String(size || '').toUpperCase();
+}
+
 window.O2Y = window.O2Y || {};
 window.O2Y.effectiveStock = effectiveStock;
 window.O2Y.effectiveStockSum = effectiveStockSum;
 window.O2Y.toast = toast;
 window.O2Y.socialUrl = socialUrl;
+window.O2Y.sizeLabel = sizeLabel;
 
 // ===== CART =====
 const Cart = (function() {
@@ -353,7 +360,7 @@ const Cart = (function() {
         <div class="cart-item-swatch" style="background:${item.selectedColorHex || item.color || '#eee'};"></div>
         <div class="cart-item-details">
           <div class="cart-item-name">${item.name}</div>
-          <div class="cart-item-variant">${item.selectedColorName ? (window.o2yT ? o2yT('common.color') : 'Renk') + ': ' + item.selectedColorName + ' · ' : ''}${window.o2yT ? o2yT('common.size') : 'Beden'}: ${item.selectedSize}</div>
+          <div class="cart-item-variant">${item.selectedColorName ? (window.o2yT ? o2yT('common.color') : 'Renk') + ': ' + item.selectedColorName + ' · ' : ''}${window.o2yT ? o2yT('common.size') : 'Beden'}: ${sizeLabel(item.selectedSize)}</div>
           <div class="cart-item-qty-row">
             <button class="qty-btn" onclick="Cart.updateQty('${item.key}', -1)">−</button>
             <span class="qty-value">${item.qty}</span>
@@ -436,7 +443,7 @@ function renderProducts(filter, targetEl, list) {
         <div class="product-quick-add" onclick="Cart.add(products.find(p=>p.id===${product.id}))">+ QUICK ADD</div>
       </div>
       <div class="product-sizes">
-        ${product.sizes.map(s => `<span class="product-size-tag">${s}</span>`).join('')}
+        ${product.sizes.map(s => `<span class="product-size-tag">${sizeLabel(s)}</span>`).join('')}
       </div>
       <a href="${base}product?id=${product.id}" style="text-decoration:none;color:inherit;">
         <div class="product-name">${product.name}</div>

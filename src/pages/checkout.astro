@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ${items.map(i => {
         const swatchHex = i.selectedColorHex || i.color || '#eee';
         const colorLabel = i.selectedColorName ? t('common.color', 'Renk') + ': ' + esc(i.selectedColorName) + ' · ' : '';
-        const sizeLabel = t('common.size', 'Beden') + ': ' + esc(i.selectedSize);
+        const sizeLabel = t('common.size', 'Beden') + ': ' + esc(window.O2Y.sizeLabel(i.selectedSize));
         return '<div class="summary-item"><div class="summary-item-swatch" style="background:'+esc(swatchHex)+';"></div><div><div class="summary-item-name">'+esc(i.name)+'</div><div class="summary-item-variant">'+colorLabel+sizeLabel+' · '+i.qty+'×</div></div><div class="summary-item-price">'+money(i.price*i.qty)+'</div></div>';
       }).join('')}
       <div class="summary-totals">
@@ -224,7 +224,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const oid = data.order.oid;
     if (method === 'whatsapp') {
       const num = String(data.whatsappNumber || '').replace(/[^0-9]/g, '') || waNumber;
-      const msg = encodeURIComponent('Merhaba, ' + oid + ' numaralı siparişimi vermek istiyorum.\n' + data.order.items.map(i => '• ' + i.name + (i.colorName ? ' ' + i.colorName : '') + ' / ' + i.size + ' x' + i.qty).join('\n') + '\nToplam: ' + money(data.order.total) + '\nAd: ' + customer.firstName + ' ' + customer.lastName);
+      const msg = encodeURIComponent('Merhaba, ' + oid + ' numaralı siparişimi vermek istiyorum.\n' + data.order.items.map(i => '• ' + i.name + (i.colorName ? ' ' + i.colorName : '') + ' / ' + window.O2Y.sizeLabel(i.size) + ' x' + i.qty).join('\n') + '\nToplam: ' + money(data.order.total) + '\nAd: ' + customer.firstName + ' ' + customer.lastName);
       if (num) window.open('https://wa.me/' + num + '?text=' + msg, '_blank');
     }
     localStorage.removeItem('over2you_cart');

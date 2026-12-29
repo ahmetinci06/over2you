@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       </div>
       ${bankBlock}${failBlock}
       <div style="text-align:left;border-top:1px solid rgb(var(--border-color));padding-top:1.5rem;margin-bottom:2rem;">
-        ${order.items.map(i => '<div style="display:flex;justify-content:space-between;padding:0.5rem 0;font-size:var(--text-sm);"><span>'+esc(i.name)+(i.colorName?' · '+esc(i.colorName):'')+' · '+esc(i.size)+' x'+i.qty+'</span><span>'+money(i.unitPrice*i.qty)+'</span></div>').join('')}
+        ${order.items.map(i => '<div style="display:flex;justify-content:space-between;padding:0.5rem 0;font-size:var(--text-sm);"><span>'+esc(i.name)+(i.colorName?' · '+esc(i.colorName):'')+' · '+esc(window.O2Y.sizeLabel(i.size))+' x'+i.qty+'</span><span>'+money(i.unitPrice*i.qty)+'</span></div>').join('')}
         <div style="display:flex;justify-content:space-between;padding-top:0.5rem;font-size:var(--text-sm);color:rgb(var(--text-color)/0.6);"><span>Kargo</span><span>${order.shipping === 0 ? 'ÜCRETSİZ' : money(order.shipping)}</span></div>
         <div style="display:flex;justify-content:space-between;padding-top:0.75rem;margin-top:0.5rem;border-top:1px solid rgb(var(--border-color));font-weight:700;">Toplam: ${money(order.total)}</div>
       </div>
