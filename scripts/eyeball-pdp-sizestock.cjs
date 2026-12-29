@@ -6,6 +6,8 @@
 //   4. Cart hard limit: TAN+M, stock=3, add 3 ok, 4th add → toast appears
 //   5. outOfStock override: forced true → all sizes irrelevant, button STOKTA YOK
 //   6. Color without its own stock → product-level sizeStock applies (S=0 disabled, M=2 hard limit)
+//   7. Sizes typed small in the admin ("s") → shown as "S" from shop to order page; stock,
+//      cart and the order keep the typed one
 //
 // Run with astro preview on :4321 (npm run preview).
 // Usage: node scripts/eyeball-pdp-sizestock.cjs
@@ -163,6 +165,35 @@ async function readBtn(page, size) {
   for (let i = 0; i < 3; i++) await addOnce();
   cart = await page.evaluate(() => JSON.parse(localStorage.getItem('over2you_cart') || '[]'));
   cart.length === 1 && cart[0].qty === 2 ? PASS('M=2: third add blocked, cart qty=2') : FAIL(`M=2: ${JSON.stringify(cart.map(i => ({ key: i.key, qty: i.qty })))}`);
+
+  // Scenario 7: sizes typed in small letters
+  console.log('Scenario 7: sizes "XS, s, m" → shown as XS, S, M everywhere');
+  const want = JSON.stringify(['XS', 'S', 'M']);
+  const label = (ok, what, got) => ok ? PASS(what) : FAIL(`${what}: ${JSON.stringify(got)}`);
+  await page.evaluate(() => localStorage.removeItem('over2you_cart'));
+  await setup(page, ps => ps.map(p => ({ ...p, sizes: ['XS', 's', 'm'], sizeStock: { XS: 1, s: 0, m: 1 }, colors: [{ id: 'tan', name: 'TAN', hex: '#c4a47a' }] })));
+  await page.goto(`${BASE}/shop`, { waitUntil: 'networkidle' });
+  const tags = await page.$$eval('#shopProductGrid .product-size-tag', els => els.map(el => el.textContent));
+  label(JSON.stringify(tags) === want, 'shop card', tags);
+  await page.goto(`${BASE}/product?id=1`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.size-btn', { timeout: 8000 });
+  const buttons = await page.$$eval('.size-btn', els => els.map(el => el.textContent));
+  label(JSON.stringify(buttons) === want, 'product page', buttons);
+  s = await readBtn(page, 's');
+  label(s.disabled && s.oos, 's=0 is still disabled', s);
+  await page.click('.size-btn[data-size="m"]');
+  for (let i = 0; i < 2; i++) await addOnce();
+  cart = await page.evaluate(() => JSON.parse(localStorage.getItem('over2you_cart') || '[]'));
+  label(cart.length === 1 && cart[0].selectedSize === 'm' && cart[0].qty === 1, 'cart keeps "m" and its stock limit of 1', cart.map(i => [i.selectedSize, i.qty]));
+  const inCart = await page.$eval('.cart-item-variant', el => el.textContent);
+  label(inCart.endsWith(': M'), 'cart', inCart);
+  await page.goto(`${BASE}/checkout`, { waitUntil: 'networkidle' });
+  const inSummary = await page.$eval('.summary-item-variant', el => el.textContent);
+  label(inSummary.includes(': M · 1'), 'order summary', inSummary);
+  await page.route('**/api/orders/TEST', route => route.fulfill({ json: { oid: 'TEST', status: 'paid', total: 120, shipping: 0, items: [{ name: 'Jacket', colorName: 'TAN', size: 'm', qty: 1, unitPrice: 120 }] } }));
+  await page.goto(`${BASE}/confirmation?order=TEST`, { waitUntil: 'networkidle' });
+  const placed = await page.innerText('body');
+  label(placed.includes('TAN · M x1'), 'order page', placed.slice(0, 300));
 
   await browser.close();
   console.log('\nExit code: ' + (process.exitCode || 0));
